@@ -5,6 +5,7 @@
 require __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/lembretes.php';
 require_once __DIR__ . '/../includes/marca.php';
+require_once __DIR__ . '/../includes/puerperio.php';
 
 $gid = (int) ($_GET['g'] ?? 0);
 $g = gestante_para_bot($pdo, $gid);
@@ -85,8 +86,8 @@ $mensagens_ok = [
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Caminho da Gestação no app</title>
 <link rel="preload" href="../assets/fonts/lexend-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=14">
-<link rel="stylesheet" href="../assets/celular.css?v=1">
+<link rel="stylesheet" href="../assets/style.css?v=15">
+<link rel="stylesheet" href="../assets/celular.css?v=2">
 </head>
 <body class="cel perfil-gestante">
 
@@ -101,7 +102,9 @@ $mensagens_ok = [
     <a class="cel-aviso" href="<?= e($url('modulo')) ?>">
       <span class="cel-aviso-marca"><?= logo_svg(28) ?></span>
       <span>
-        <?php if ($g['situacao'] !== 'acompanhamento'): ?>
+        <?php if ($g['situacao'] === 'puerperio'): ?>
+          <strong>Cuidados depois do parto</strong><br><?= $proxima ? 'Consulta do puerpério: ' . dia_semana($proxima['data_hora']) . ', ' . data_br($proxima['data_hora'], true) : 'Veja as orientações para você e o bebê' ?>
+        <?php elseif ($g['situacao'] !== 'acompanhamento'): ?>
           <strong>Acompanhamento encerrado</strong><br>Os lembretes estão pausados
         <?php elseif ($proxima && $proxima['status'] === 'agendada'): ?>
           <strong>Confirme a sua consulta</strong><br>Pré-natal em <?= dia_semana($proxima['data_hora']) ?>, <?= data_br($proxima['data_hora'], true) ?>
@@ -145,7 +148,29 @@ $mensagens_ok = [
       <?= card_apoio($_GET['motivo'] ?? '', $indigena, false, $un) ?>
     <?php endif; ?>
 
-    <?php if ($g['situacao'] !== 'acompanhamento'): ?>
+    <?php if ($g['situacao'] === 'puerperio'): $sp = situacao_puerperio($pdo, $g); ?>
+      <div class="cel-puerperio"><?= icone_estagio(4, 44) ?><div><strong>Depois do parto</strong><br><span class="rotulo">Seu bebê nasceu há <?= $sp['dias'] ?> dia(s). Puerpério: até 42 dias de cuidado com você.</span></div></div>
+      <div class="cartao">
+        <h2 class="cel-h2">Consulta do puerpério</h2>
+        <?php if ($proxima): ?>
+          <p><strong><?= dia_semana($proxima['data_hora']) ?>, <?= data_br($proxima['data_hora'], true) ?></strong><br><?= e($g['unidade_nome']) ?></p>
+          <?php if ($proxima['status'] === 'agendada'): ?>
+            <span class="etiqueta atencao">Aguardando sua confirmação</span>
+            <form method="post" action="<?= e($url('modulo')) ?>"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="acao" value="confirmar">
+              <button class="botao largo" type="submit">Vou comparecer</button></form>
+          <?php else: ?><span class="etiqueta ok">Confirmada</span><?php endif; ?>
+          <a class="botao secundario largo" href="<?= e($url('agenda')) ?>">Preciso reagendar</a>
+        <?php elseif ($sp['consulta'] && $sp['consulta']['status'] === 'realizada'): ?>
+          <p>Feita em <?= data_br($sp['consulta']['data_hora']) ?>.</p>
+        <?php else: ?>
+          <p class="aviso">Você ainda não tem a consulta do puerpério marcada.</p>
+          <a class="botao largo" href="<?= e($url('agenda')) ?>">Marcar consulta</a>
+        <?php endif; ?>
+        <p class="rotulo" style="margin:10px 0 0">Visita do agente de saúde: <?= $sp['visita'] ? 'feita em ' . data_br($sp['visita']) : 'na primeira semana depois do parto' ?>.</p>
+      </div>
+      <?= card_orientacoes_puerperio() ?>
+      <?= card_contato_unidade($un) ?>
+    <?php elseif ($g['situacao'] !== 'acompanhamento'): ?>
       <div class="cartao"><h2 class="cel-h2">Acompanhamento encerrado</h2>
         <p>O seu acompanhamento do pré-natal nesta unidade foi encerrado pela equipe, e os lembretes foram pausados. Se tiver dúvidas, fale com a sua unidade.</p></div>
       <?= card_contato_unidade($un) ?>

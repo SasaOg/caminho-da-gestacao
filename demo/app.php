@@ -7,7 +7,7 @@ $gid = (int) ($_GET['g'] ?? 1);
 if (!gestante_para_bot($pdo, $gid)) $gid = 1;
 
 // Mesmos casos sugeridos na demonstração do WhatsApp
-$sugeridas = [1 => 1, 3 => 1, 4 => 1, 15 => 1, 6 => 1, 31 => 1];   // casos que mostram fluxos diferentes na apresentação
+$sugeridas = [1 => 1, 3 => 1, 4 => 1, 15 => 1, 6 => 1, 31 => 1, 18 => 1];   // casos que mostram fluxos diferentes na apresentação
 $st = $pdo->query('SELECT g.id, us.nome, us.nome_social, un.nome AS unidade FROM gestantes g JOIN usuarios us ON us.id = g.usuario_id JOIN unidades un ON un.id = g.unidade_id WHERE g.id IN (' . implode(',', array_keys($sugeridas)) . ')');
 $pessoas = [];
 foreach ($st as $p) $pessoas[(int) $p['id']] = ($p['nome_social'] ?: $p['nome']) . ' · ' . $p['unidade'];

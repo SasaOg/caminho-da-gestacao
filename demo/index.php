@@ -11,7 +11,7 @@ $lista = $pdo->query(
 )->fetchAll();
 
 // Sugestões para a apresentação: um caso de cada tipo
-$sugeridas = [1 => 1, 3 => 1, 4 => 1, 15 => 1, 6 => 1, 31 => 1];   // casos que mostram fluxos diferentes na apresentação
+$sugeridas = [1 => 1, 3 => 1, 4 => 1, 15 => 1, 6 => 1, 31 => 1, 18 => 1];   // casos que mostram fluxos diferentes na apresentação
 
 function cartao_demo(PDO $pdo, array $g, ?string $destaque = null): string {
     $proxima = proxima_consulta($pdo, (int) $g['id']);
