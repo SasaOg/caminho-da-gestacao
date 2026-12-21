@@ -156,7 +156,7 @@ require __DIR__ . '/../includes/header.php';
         <dt>Visita domiciliar</dt><dd><?= $sp['visita'] ? '<span class="etiqueta ok">Feita em ' . data_br($sp['visita']) . '</span>' : '<span class="etiqueta ' . ($sp['dias'] <= VISITA_ATE_DIAS ? 'atencao' : 'prioridade') . '">Pendente (primeira semana)</span>' ?></dd>
         <dt>Consulta do puerpério</dt><dd><?= e($sp['txt_consulta']) ?></dd>
       </dl>
-      <p class="rotulo">Na visita: conferir teste do pezinho (3º ao 5º dia) e vacinas BCG e hepatite B do bebê na Caderneta da Criança, observar a amamentação,
+      <p class="rotulo">Na visita: conferir teste do pezinho (3º ao 5º dia) e vacinas BCG e hepatite B do bebê na Caderneta da Criança, perguntar se o bebê já foi registrado no cartório, observar a amamentação,
         perguntar sobre sinais de alerta (febre, sangramento forte, dor, tristeza que não passa) e confirmar a consulta do puerpério.</p>
       <?php if ($clinico): ?>
         <form method="post" onsubmit="return confirm('Concluir o puerpério? A pessoa sai das listas.');">

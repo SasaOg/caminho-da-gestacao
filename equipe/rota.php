@@ -62,6 +62,7 @@ function o_que_levar_visita(array $g, array $livres, bool $indigena): array {
     if (!empty($g['puerperio'])) {
         return [
             'Caderneta da Criança: conferir teste do pezinho (3º ao 5º dia) e vacinas BCG e hepatite B',
+            'Perguntar se o bebê já tem certidão de nascimento; se não, explicar o registro no cartório com a DNV (gratuito)',
             'Observar e apoiar a amamentação',
             'Perguntar sobre sinais de alerta: febre, sangramento forte, dor, tristeza que não passa',
             'Confirmar a consulta do puerpério (' . $g['puerperio']['txt_consulta'] . ')',
