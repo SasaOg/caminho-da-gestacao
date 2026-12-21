@@ -386,6 +386,12 @@ table.conta-indice tr.total td { font-weight: 700; border-bottom: 0; }
 .hero .acoes { flex-wrap: wrap; }
 .home-bloco { padding: 8px 0 28px; }
 .home-bloco h2 { color: var(--topo); }
+.dados-home { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.dado-home { background: #fff; border: 1px solid var(--borda); border-top: 4px solid var(--primaria); border-radius: 12px; padding: 16px 18px; }
+.dado-home strong { display: block; font-size: 1.9rem; line-height: 1.1; color: var(--topo); }
+.dado-home p { margin: 8px 0; line-height: 1.5; }
+.dado-home .rotulo { display: block; font-size: .8rem; }
+@media (max-width: 760px) { .dados-home { grid-template-columns: 1fr; } }
 .passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 0; margin: 0 0 12px; list-style: none; counter-reset: passo; }
 .passos li { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 16px 18px; line-height: 1.5; counter-increment: passo; }
 .passos li::before { content: counter(passo); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--broto-claro); color: var(--broto); font-weight: 700; margin-bottom: 8px; }
