@@ -1,0 +1,42 @@
+/* Tela de celular do conceito "módulo dentro do app" (demo/celular.php) */
+body.cel { margin: 0; background: #f4f7fb; min-height: 100vh; display: flex; flex-direction: column; font-size: 15px; }
+.cel-corpo { flex: 1; padding: 16px; }
+.cel-app-topo { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
+.cel-app-nome { font-weight: 700; color: var(--topo); font-size: 1.05rem; }
+.cel-perfil { color: var(--suave); display: grid; }
+.cel-ola { font-size: 1.35rem; font-weight: 700; margin: 4px 0 14px; color: var(--texto); }
+.cel-aviso { display: flex; gap: 12px; align-items: center; background: var(--primaria); color: #fff; border-radius: 14px; padding: 14px; text-decoration: none; line-height: 1.4; font-size: .92rem; }
+.cel-aviso:hover { color: #fff; background: var(--primaria-escura); }
+.cel-aviso-marca { background: #fff; border-radius: 50%; width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+.cel-secao { font-size: 1rem; margin: 22px 0 10px; color: var(--texto); }
+.cel-modulo { display: flex; gap: 12px; align-items: center; background: #fff; border: 2px solid var(--broto); border-radius: 14px; padding: 12px; text-decoration: none; color: var(--texto); line-height: 1.35; position: relative; margin-bottom: 10px; }
+.cel-modulo .rotulo { font-size: .8rem; }
+.cel-novo { position: absolute; top: -9px; right: 12px; background: var(--broto); color: #fff; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+.cel-servicos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.cel-servico { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; background: #fff; border: 1px solid var(--borda); border-radius: 14px; padding: 12px; font: inherit; font-size: .85rem; color: var(--texto); text-align: left; cursor: pointer; }
+.cel-servico svg { color: var(--primaria); }
+.cel-nav { display: flex; justify-content: space-around; background: #fff; border-top: 1px solid var(--borda); padding: 8px 0 10px; position: sticky; bottom: 0; }
+.cel-nav span { display: flex; flex-direction: column; align-items: center; font-size: .72rem; color: var(--suave); gap: 2px; }
+.cel-nav span.ativo { color: var(--primaria); font-weight: 700; }
+.cel-toast { position: fixed; left: 16px; right: 16px; bottom: 76px; background: #1c2b3a; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: .85rem; text-align: center; }
+.cel-barra { display: flex; align-items: center; gap: 6px; background: var(--topo); color: #fff; padding: 10px 12px; position: sticky; top: 0; z-index: 2; }
+.cel-barra a { color: #fff; text-decoration: none; font-size: 1.9rem; line-height: 1; padding: 0 10px 4px 2px; }
+.cel-barra-titulo { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.cel-barra-titulo svg { background: #fff; border-radius: 50%; padding: 2px; }
+.cel-resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.cel-resumo div { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 10px 8px; text-align: center; line-height: 1.25; }
+.cel-resumo strong { display: block; font-size: 1.15rem; color: var(--topo); }
+.cel-resumo span { font-size: .72rem; color: var(--suave); }
+.cel h2.cel-h2 { font-size: 1rem; margin: 0 0 8px; }
+.cel .cartao { margin-bottom: 14px; }
+.cel .botao.largo { margin-top: 12px; display: block; text-align: center; }
+.cel-caminho { list-style: none; padding: 0; margin: 0 0 14px; }
+.cel-caminho li { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; line-height: 1.35; }
+.cel-caminho li.futuro { opacity: .6; }
+.cel-caminho li.atual { border-color: var(--broto); background: var(--broto-claro); }
+.cel-caminho .rotulo { font-size: .8rem; }
+.cel-aqui { color: var(--broto); font-weight: 700; font-size: .85rem; }
+.cel-caderneta { display: flex; gap: 10px; align-items: flex-start; font-size: .85rem; color: var(--suave); background: #fff; border: 1px dashed var(--borda); border-radius: 12px; padding: 10px 12px; }
+.cel-caderneta svg { color: var(--primaria); flex: none; }
+.cel-nota { font-size: .78rem; color: var(--suave); text-align: center; margin: 16px 0 4px; }
+.cel .horarios { grid-template-columns: repeat(2, 1fr); }
