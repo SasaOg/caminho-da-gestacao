@@ -88,7 +88,7 @@ require __DIR__ . '/../includes/header.php';
 <section class="painel">
   <div class="painel-titulo">
     <h2>Busca ativa: prioridade de contato</h2>
-    <span class="rotulo">Sem consulta marcada, sem confirmação da próxima consulta ou com pedido de ligação. O índice define apenas a ordem de contato.</span>
+    <span class="rotulo">Sem consulta marcada, sem confirmação da próxima consulta ou com pedido de ligação. O índice mostra quem contatar primeiro: quanto maior, mais prioridade no contato. Não é critério clínico.</span>
   </div>
   <div class="tabela-rolagem">
   <table class="cartoes">

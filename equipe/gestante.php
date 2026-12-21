@@ -123,7 +123,7 @@ require __DIR__ . '/../includes/header.php';
         <?php foreach ($indice['motivos'] as $m): ?><span class="chip"><?= e($m) ?></span><?php endforeach; ?>
         <?php if (!$indice['motivos'] && !$indice['sem_consulta']): ?><span class="rotulo">Nenhum sinal de atenção.</span><?php endif; ?>
       </div>
-      <p class="rotulo" style="margin:12px 0 0">O índice orienta a ordem de contato e a oferta de apoio. Não é critério clínico.</p>
+      <p class="rotulo" style="margin:12px 0 0">O índice mostra a prioridade de contato: quanto maior, antes esta pessoa deve ser contatada pela equipe. Também ajuda a lembrar dos apoios a oferecer. Não é critério clínico.</p>
     </div>
   </section>
 
