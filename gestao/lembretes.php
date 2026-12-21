@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $aviso = 'E-mail da demonstração removido. Os lembretes das contas de teste só serão registrados.';
             } elseif (filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 config_gravar($pdo, 'email_demo', $email);
-                $aviso = 'Pronto! Os lembretes das contas de teste vão chegar em ' . $email . '.';
+                $aviso = 'Pronto! Os lembretes das contas de teste vão chegar em ' . mascarar_email($email) . '.';
             } else {
                 $aviso = 'Esse e-mail não parece válido.';
             }
@@ -96,7 +96,8 @@ require __DIR__ . '/../includes/header.php';
     <input type="hidden" name="acao" value="email_demo">
     <h2 style="margin-top:0">E-mail da demonstração</h2>
     <p class="rotulo">As contas de teste usam e-mails falsos (@demo.com). Os lembretes delas vão para este endereço.</p>
-    <input type="email" name="email_demo" value="<?= e($email_demo) ?>" placeholder="seu-email@exemplo.com">
+    <p>Atual: <strong><?= $email_demo ? e(mascarar_email($email_demo)) : 'nenhum (os lembretes só ficam registrados)' ?></strong></p>
+    <input type="email" name="email_demo" value="" placeholder="Novo e-mail (deixe vazio e salve para remover)">
     <button class="botao largo secundario" type="submit">Salvar</button>
   </form>
 </div>
