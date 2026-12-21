@@ -28,6 +28,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $quando = $dias === 0 ? new DateTime() : (new DateTime('today 08:00'))->modify("+$dias days");
             $resultado = ['quando' => $quando, 'itens' => processar_lembretes($pdo, $quando)];
             registrar_acesso($pdo, (int) $u['id'], null, "simulou lembretes (+$dias dias)");
+        } elseif ($acao === 'exemplo') {
+            // Manda agora, para o e-mail da apresentação, o lembrete que esta pessoa receberia (respeita "mensagens discretas")
+            $gid = (int) ($_POST['pessoa'] ?? 0);
+            $st = $pdo->prepare('SELECT g.*, us.nome, us.nome_social, us.email FROM gestantes g JOIN usuarios us ON us.id = g.usuario_id WHERE g.id = ? AND g.recebe_email_demo = 1');
+            $st->execute([$gid]);
+            $p = $st->fetch();
+            $proxima = $p ? proxima_consulta($pdo, $gid) : null;
+            $falta = $p && !$proxima ? falta_sem_remarcar($pdo, $gid) : null;
+            if (!$p) {
+                $aviso = 'Escolha uma das pessoas da apresentação.';
+            } elseif (!$proxima && !$falta) {
+                $aviso = 'Essa pessoa não tem consulta marcada nem falta recente para gerar um lembrete.';
+            } else {
+                $base_l = ['nome' => $p['nome'], 'nome_social' => $p['nome_social'], 'unidade_id' => $p['unidade_id']];
+                $m = $proxima
+                    ? texto_lembrete($pdo, $_POST['tipo'] ?? 'd7', $base_l + ['consulta_id' => $proxima['id'], 'numero' => $proxima['numero'], 'data_hora' => $proxima['data_hora']])
+                    : texto_falta($pdo, $base_l + ['consulta_id' => $falta['id'], 'data_hora' => $falta['data_hora']]);
+                if ($p['mensagem_discreta']) $m = mensagem_discreta($m);
+                $r = enviar_email($pdo, $p['email'], $m, primeiro_nome($p['nome'], $p['nome_social']), true);
+                $aviso = !$r ? 'Configure antes o e-mail da apresentação.'
+                    : ($r[0] === 'enviado' ? 'E-mail de exemplo enviado para ' . mascarar_email($r[1]) . ($p['mensagem_discreta'] ? ' (mensagem discreta).' : '.') : 'Não foi possível enviar o e-mail agora.');
+            }
         } elseif ($acao === 'zerar') {
             $pdo->exec('DELETE FROM lembretes');
             $aviso = 'Histórico de envios apagado.';
@@ -180,6 +202,22 @@ require __DIR__ . '/../includes/header.php';
         <button class="botao largo secundario" type="submit">Salvar</button>
       </form>
     </div>
+
+    <?php $pessoas_demo = $pdo->query("SELECT g.id, COALESCE(us.nome_social, us.nome) nome, g.mensagem_discreta FROM gestantes g JOIN usuarios us ON us.id = g.usuario_id WHERE g.recebe_email_demo = 1 ORDER BY g.id")->fetchAll(); ?>
+    <form method="post" class="cartao">
+      <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+      <input type="hidden" name="acao" value="exemplo">
+      <strong>Ver um e-mail de lembrete agora</strong>
+      <p class="rotulo">Envia para o e-mail da apresentação o lembrete que a pessoa receberia. Se ela não tiver consulta marcada, vai o convite para marcar de novo.
+        Quem ativou "Mensagens discretas" em Meus lembretes recebe a versão discreta.</p>
+      <div class="grade">
+        <div><label for="pessoa">Pessoa</label>
+          <select id="pessoa" name="pessoa"><?php foreach ($pessoas_demo as $pd): ?><option value="<?= (int) $pd['id'] ?>"><?= e($pd['nome']) ?><?= $pd['mensagem_discreta'] ? ' (discreta)' : '' ?></option><?php endforeach; ?></select></div>
+        <div><label for="tipo">Lembrete</label>
+          <select id="tipo" name="tipo"><option value="d7">7 dias antes</option><option value="d3">3 dias antes</option><option value="d0">No dia</option></select></div>
+      </div>
+      <button class="botao secundario" type="submit">Enviar exemplo</button>
+    </form>
 
     <div class="grade-2">
       <form method="post" action="restaurar.php" class="cartao">
