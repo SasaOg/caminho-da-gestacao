@@ -1,6 +1,7 @@
 <?php
-// Página inicial
+// Página inicial: o problema, a proposta e como testar em poucos minutos
 require __DIR__ . '/includes/auth.php';
+require_once __DIR__ . '/includes/sinasc.php';
 $u = usuario_logado();
 $titulo = 'Início';
 require __DIR__ . '/includes/header.php';
@@ -8,20 +9,65 @@ require __DIR__ . '/includes/header.php';
 <section class="hero">
   <div class="hero-texto">
     <h1>Caminho da Gestação</h1>
-    <p class="hero-lead">Acompanhamento do pré-natal para pessoas que gestam: lembra cada consulta, facilita o reagendamento e aproxima a equipe de saúde de quem mais precisa.</p>
-    <a class="hero-caderneta" href="demo/app.php">
-      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M12 13.5c0-2.2 1.2-3.6 3-3.8-.1 1.9-1.3 3.4-3 3.8zm0 0c0-1.8-1-3-2.5-3.1.1 1.6 1.1 2.8 2.5 3.1z"/></svg>
-      <span>Pensado como um módulo do Meu SUS Digital, ao lado da Caderneta da Gestante.<br><span class="hero-caderneta-link">Ver a versão mobile</span></span>
-    </a>
+    <p class="hero-lead">O SUS já agenda as consultas. O Caminho da Gestação descobre por que a pessoa falta ao pré-natal e ajuda a equipe a trazê-la de volta.</p>
+    <p class="hero-dado"><strong>1 em cada 5 bebês</strong> no Brasil nasce sem as 7 consultas de pré-natal recomendadas. Em Roraima, são <strong>mais de 4 em cada 10</strong>.
+      <span class="rotulo">Fonte: SINASC 2025, Ministério da Saúde.</span></p>
     <div class="acoes">
       <?php if ($u): ?>
         <a class="botao" href="<?= e(pagina_inicial($u['perfil'])) ?>">Continuar</a>
       <?php else: ?>
         <a class="botao" href="login.php">Entrar</a>
       <?php endif; ?>
-      <a class="botao secundario" href="demo/">Ver a demonstração do WhatsApp</a>
+      <a class="botao secundario" href="demo/app.php">Ver a versão mobile</a>
+      <a class="botao secundario" href="demo/">Demonstração do WhatsApp</a>
     </div>
   </div>
   <div class="hero-arte"><?= ilustracao_caminho() ?></div>
+</section>
+
+<section class="home-bloco">
+  <h2>Como funciona</h2>
+  <ol class="passos">
+    <li><strong>Lembra e confirma.</strong> Lembretes automáticos 7 dias antes, 3 dias antes e no dia, por WhatsApp e e-mail. A pessoa confirma com um toque ou reagenda sozinha.</li>
+    <li><strong>Entende a falta.</strong> Ao reagendar, a pessoa conta o motivo (horário, transporte, trabalho, filhos) e recebe na hora a orientação sobre o apoio que existe para o caso dela.</li>
+    <li><strong>A equipe vai atrás.</strong> A unidade vê quem contatar primeiro, e a gestão vê as barreiras de cada unidade para agir na causa, não só no lembrete.</li>
+  </ol>
+  <p class="rotulo">Pensado como um módulo do Meu SUS Digital, ao lado da Caderneta da Gestante: a pessoa não precisa instalar mais um aplicativo.</p>
+</section>
+
+<section class="home-bloco home-duas">
+  <div>
+    <h2>Experimente em 3 minutos</h2>
+    <ol class="roteiro">
+      <li>Abra a <a href="demo/app.php">versão mobile</a>, escolha uma pessoa e reagende uma consulta informando um motivo.</li>
+      <li>Entre como <strong>enfermagem</strong> e veja a pessoa no painel de busca ativa, com o índice explicado.</li>
+      <li>Na <a href="demo/">demonstração do WhatsApp</a>, receba um lembrete e responda pelos botões.</li>
+      <li>Entre como <strong>gestão</strong> e veja o mapa do Brasil, as barreiras por unidade e as ações sugeridas.</li>
+    </ol>
+    <table class="contas">
+      <caption>Contas de teste · senha <code>demo1234</code></caption>
+      <tr><td>Pessoa gestante</td><td><code>joana@demo.com</code></td></tr>
+      <tr><td>Enfermagem</td><td><code>enfermagem@demo.com</code></td></tr>
+      <tr><td>Agente de saúde</td><td><code>agente@demo.com</code></td></tr>
+      <tr><td>Gestão</td><td><code>gestao@demo.com</code></td></tr>
+    </table>
+    <p class="rotulo">Os dados são de demonstração e voltam ao estado inicial todo dia. <a href="https://github.com/SasaOg/caminho-da-gestacao">Código no GitHub</a>.</p>
+  </div>
+  <div>
+    <h2>O que é real e o que é conceito</h2>
+    <h3 class="subtitulo-painel">Funciona de verdade</h3>
+    <ul class="lista-check">
+      <li>Lembretes automáticos por e-mail</li>
+      <li>Confirmação, reagendamento com motivo e busca ativa</li>
+      <li>Três perfis com regras de acesso (LGPD)</li>
+      <li>Indicadores calculados a partir do banco de dados</li>
+    </ul>
+    <h3 class="subtitulo-painel">Simulado ou conceito</h3>
+    <ul class="lista-conceito">
+      <li>WhatsApp (simulador com os recursos da API oficial)</li>
+      <li>Login gov.br e integração com o Meu SUS Digital e o e-SUS APS</li>
+      <li>As 100 pessoas gestantes, com perfil calibrado pelo SINASC</li>
+    </ul>
+  </div>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>

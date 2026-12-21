@@ -28,10 +28,13 @@ Um módulo de acompanhamento do pré-natal pensado para entrar no **Meu SUS Digi
 - **Reagenda sozinha**, sem enfrentar fila. Ela escolhe o motivo (horário, transporte, trabalho, filhos ou outro) e um novo horário.
 - Conforme o motivo, recebe orientação de apoio: transporte sanitário, TFD, direitos de quem trabalha, com o telefone da unidade.
 - Vê o que levar na consulta e o contato da unidade, e pode pedir que a equipe ligue.
+- Escolhe por onde quer receber os lembretes (WhatsApp, e-mail ou nenhum) e pode ativar **mensagens discretas**, que não mencionam pré-natal nem gestação no aviso da tela.
 - Linguagem acolhedora e inclusiva, com respeito ao nome social.
 
 ### Equipe da UBS (agente de saúde e enfermagem)
-- **Painel de busca ativa** com um índice de atenção. O índice mostra quem contatar primeiro (quanto maior, mais prioridade) e não é critério clínico.
+- **Painel de busca ativa** com um índice de atenção. O índice mostra quem contatar primeiro (quanto maior, mais prioridade) e não é critério clínico. A ficha mostra a conta: quais sinais somaram quantos pontos.
+- **Rota do dia** do agente: quem visitar, por quê e o que levar ou oferecer. Funciona **sem internet** (zona rural): a página fica salva no celular e as visitas registradas offline são enviadas quando a conexão volta.
+- **Encerrar o acompanhamento** (parto, perda, mudança ou rede privada): os lembretes param na hora e a pessoa sai das listas.
 - Ficha da pessoa com dados autodeclarados e **benefícios e direitos para orientar**, explicando por que cada um aparece (Bolsa Família, salário-maternidade, estabilidade no emprego, transporte, lei do acompanhante, entre outros).
 - Registro de cada contato feito na busca ativa.
 - Página de **programas de apoio** com a base legal de cada um.
@@ -42,7 +45,10 @@ Um módulo de acompanhamento do pré-natal pensado para entrar no **Meu SUS Digi
 - Mapa do Brasil com o indicador do SINASC por estado e os estados do piloto em destaque.
 - Faixa etária e raça/cor comparadas com a referência nacional.
 - Motivos de faltas e reagendamentos por unidade, para a gestão agir na causa (ex.: transporte em uma unidade, horário em outra).
+- Quem está **no ritmo das 7 consultas** para a semana de gestação.
+- **Ações sugeridas** quando uma barreira domina numa unidade (ex.: transporte em Boa Vista).
 - Taxas de resultado: reagendamentos que viraram consulta, recuperação após falta, contatos com sucesso, consultas confirmadas.
+- Grupos com menos de 5 pessoas aparecem como "< 5", para não identificar ninguém.
 
 ### Lembretes automáticos
 | Quando | O que faz |
@@ -54,6 +60,8 @@ Um módulo de acompanhamento do pré-natal pensado para entrar no **Meu SUS Digi
 
 Os lembretes saem por **e-mail** e **WhatsApp**, sem nenhuma ação da equipe.
 
+**Sinal de alerta:** se a pessoa escrever no WhatsApp algo como "estou com sangramento" ou "muita dor", o assistente para o menu, orienta ligar para o **192** ou ir à maternidade na hora, lembra que não substitui um profissional de saúde e avisa a equipe, que vê um alerta no topo do painel.
+
 ---
 
 ## O que funciona de verdade e o que é conceito
@@ -64,6 +72,7 @@ Os lembretes saem por **e-mail** e **WhatsApp**, sem nenhuma ação da equipe.
 | Lembretes automáticos por **e-mail** (API do Brevo), a cada 15 minutos | **Login gov.br:** o protótipo usa e-mail e senha de teste |
 | Confirmação, reagendamento com motivo e busca ativa gravando no banco | **Integração com o Meu SUS Digital e o e-SUS APS:** mostrada como conceito na versão mobile |
 | Indicadores da gestão calculados a partir do banco | **Não houve teste com usuárias reais** |
+| Rota do dia com uso sem internet e envio quando a conexão volta | |
 
 ## Piloto: por que estes estados
 
@@ -85,6 +94,7 @@ Brasil: 20,0%. No Centro-Oeste, Goiás e o Distrito Federal estão praticamente 
 - A base inclui adolescentes, pessoas indígenas (na cidade e em aldeias), pessoas trans e não binárias com nome social e famílias da zona rural sem celular, que são acompanhadas pelo agente de saúde.
 - As datas são relativas ao dia de hoje. A base da demonstração é **restaurada automaticamente todo dia**, então as consultas nunca ficam velhas.
 - Fonte dos dados públicos: SINASC, Ministério da Saúde (TabNet/DATASUS), dados de 2025, consultados em dezembro de 2026. Só foram usados números agregados por estado.
+- Como o indicador foi calculado: nascidos vivos sem 7 ou mais consultas registradas, sobre o total de nascidos vivos (os registros com número de consultas ignorado entram como "sem 7 consultas"). Outras publicações podem trazer valores um pouco diferentes conforme o ano e o tratamento dos ignorados.
 
 ## Privacidade e segurança (LGPD)
 
@@ -115,7 +125,7 @@ Todas as contas usam a senha **`demo1234`** (contas de teste públicas, só com 
 Um roteiro curto:
 1. Abra a **versão mobile**, escolha uma pessoa, confirme a consulta ou reagende informando um motivo.
 2. Entre como **enfermagem** e veja a mudança no painel de busca ativa e na ficha.
-3. Abra a **demonstração do WhatsApp**, receba um lembrete e responda pelos botões.
+3. Abra a **demonstração do WhatsApp**, receba um lembrete e responda pelos botões. Experimente também escrever "estou com sangramento".
 4. Entre como **gestão** e veja os indicadores, o mapa e os motivos por unidade.
 
 ---
