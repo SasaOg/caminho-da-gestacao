@@ -86,7 +86,7 @@ $mensagens_ok = [
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Caminho da Gestação no app</title>
 <link rel="preload" href="../assets/fonts/lexend-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=16">
+<link rel="stylesheet" href="../assets/style.css?v=17">
 <link rel="stylesheet" href="../assets/celular.css?v=2">
 </head>
 <body class="cel perfil-gestante">
