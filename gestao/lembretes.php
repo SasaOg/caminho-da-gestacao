@@ -1,6 +1,6 @@
 <?php
-// Lembretes: ajustes da demonstração, "simular passagem do tempo" e histórico de envios.
-// Para a gestão, sem nomes: só unidade, tipo, canal e situação (LGPD).
+// Lembretes automáticos: situação do envio, régua, números da semana e histórico (sem nomes: LGPD).
+// As ferramentas da demonstração (simular datas, e-mail da apresentação, restaurar) ficam recolhidas no fim.
 require __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/lembretes.php';
 $u = exigir_perfil(['gestao']);
@@ -9,143 +9,195 @@ $aviso = '';
 $resultado = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!csrf_ok()) {
-        $aviso = 'Sua sessão expirou. Tente de novo.';
+        $aviso = 'Sua sessão expirou. Tente novamente.';
     } else {
         $acao = $_POST['acao'] ?? '';
         if ($acao === 'email_demo') {
             $email = trim($_POST['email_demo'] ?? '');
             if ($email === '') {
                 $pdo->prepare("DELETE FROM configuracoes WHERE chave = 'email_demo'")->execute();
-                $aviso = 'E-mail da demonstração removido. Os lembretes das contas de teste só serão registrados.';
+                $aviso = 'E-mail da apresentação removido. Os lembretes passam a ser apenas registrados.';
             } elseif (filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 config_gravar($pdo, 'email_demo', $email);
-                $aviso = 'Pronto! Os lembretes das contas de teste vão chegar em ' . mascarar_email($email) . '.';
+                $aviso = 'E-mail da apresentação atualizado: ' . mascarar_email($email) . '.';
             } else {
-                $aviso = 'Esse e-mail não parece válido.';
+                $aviso = 'O e-mail informado não é válido.';
             }
         } elseif ($acao === 'rodar') {
             $dias = max(0, min(10, (int) ($_POST['dias'] ?? 0)));
-            $quando = new DateTime('today 08:00');
-            if ($dias === 0) { $quando = new DateTime(); }
-            else { $quando->modify("+$dias days"); }
+            $quando = $dias === 0 ? new DateTime() : (new DateTime('today 08:00'))->modify("+$dias days");
             $resultado = ['quando' => $quando, 'itens' => processar_lembretes($pdo, $quando)];
-            registrar_acesso($pdo, (int) $u['id'], null, "rodou lembretes (+$dias dias)");
+            registrar_acesso($pdo, (int) $u['id'], null, "simulou lembretes (+$dias dias)");
         } elseif ($acao === 'zerar') {
             $pdo->exec('DELETE FROM lembretes');
-            $aviso = 'Histórico de lembretes apagado. Dá para repetir a demonstração.';
+            $aviso = 'Histórico de envios apagado.';
         }
     }
 }
 
 $email_demo = config_ler($pdo, 'email_demo', '');
 $ultimo_erro = config_ler($pdo, 'ultimo_erro_email');
-$via = brevo_configurado() ? 'Brevo' : 'servidor (mail)';
-$via_wpp = 'simulador (pronto para a API oficial)';
+$ultima = config_ler($pdo, 'ultima_verificacao');
+$ativo = $ultima && (time() - strtotime($ultima)) < 3600;   // a verificação roda a cada 15 minutos
+
+$semana = $pdo->query(
+    "SELECT canal, COUNT(*) n FROM lembretes WHERE enviado_em >= NOW() - INTERVAL 7 DAY AND status IN ('enviado','simulado') GROUP BY canal"
+)->fetchAll(PDO::FETCH_KEY_PAIR);
+$falhas = (int) $pdo->query("SELECT COUNT(*) FROM lembretes WHERE status = 'falhou' AND enviado_em >= NOW() - INTERVAL 7 DAY")->fetchColumn();
+$prox = $pdo->query(
+    "SELECT SUM(status = 'confirmada') conf, COUNT(*) total FROM consultas
+     WHERE status IN ('agendada','confirmada') AND data_hora >= NOW() AND data_hora <= NOW() + INTERVAL 7 DAY"
+)->fetch();
+$personagens = $pdo->query(
+    "SELECT COALESCE(us.nome_social, SUBSTRING_INDEX(us.nome, ' ', 1)) FROM gestantes g JOIN usuarios us ON us.id = g.usuario_id
+     WHERE g.recebe_email_demo = TRUE ORDER BY g.id"
+)->fetchAll(PDO::FETCH_COLUMN);
 $historico = $pdo->query(
     "SELECT l.*, c.data_hora, un.nome AS unidade
      FROM lembretes l JOIN consultas c ON c.id = l.consulta_id
      JOIN gestantes g ON g.id = c.gestante_id JOIN unidades un ON un.id = g.unidade_id
-     ORDER BY l.id DESC LIMIT 40"
+     ORDER BY l.enviado_em DESC, l.id DESC LIMIT 30"
 )->fetchAll();
-$status_cls = ['enviado' => 'ok', 'simulado' => 'neutra', 'falhou' => 'prioridade'];
 
-$titulo = 'Lembretes';
+function situacao_envio(array $h): array {
+    if ($h['status'] === 'enviado') return ['ok', 'Enviado'];
+    if ($h['status'] === 'falhou')  return ['prioridade', 'Falhou'];
+    return $h['canal'] === 'whatsapp' ? ['ok', 'Enviado (simulador)'] : ['neutra', 'Registrado'];
+}
+
+$titulo = 'Lembretes automáticos';
 $base = '../';
 require __DIR__ . '/../includes/header.php';
 ?>
-<p><a href="index.php">← Voltar à gestão</a></p>
-<h1>Lembretes automáticos</h1>
-<p class="subtitulo">7 dias antes (pede confirmação) · 3 dias antes (só para quem não confirmou) · no dia da consulta.
-  Uma Tarefa Cron roda isso sozinha a cada hora.</p>
-<div class="cartao demo-qr">
+<div class="cabecalho-pagina">
   <div>
-    <h2 style="margin-top:0">📱 WhatsApp simulado</h2>
-    <p class="rotulo">Qualquer pessoa pode abrir no celular, escolher uma gestante fictícia e conversar com o bot.</p>
-    <p><a class="botao" href="../demo/" target="_blank">Abrir a demonstração</a></p>
-    <p class="rotulo" style="word-break:break-all"><?= e(APP_URL) ?>/demo/</p>
+    <h1>Lembretes automáticos</h1>
+    <p class="subtitulo">Os lembretes de consulta são enviados automaticamente por e-mail e WhatsApp, sem nenhuma ação da equipe.</p>
   </div>
-  <div id="qrcode" aria-label="QR code da demonstração"></div>
+  <span class="etiqueta <?= $ativo ? 'ok' : 'atencao' ?>" style="font-size:.85rem;padding:5px 12px">
+    <?php if ($ativo): ?><span class="ponto"></span>Envio automático ativo<?php else: ?>Aguardando a próxima verificação<?php endif; ?>
+  </span>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>try { new QRCode(document.getElementById('qrcode'), { text: <?= json_encode(APP_URL . '/demo/') ?>, width: 160, height: 160 }); } catch (e) {}</script>
-<p class="rotulo">WhatsApp via: <strong><?= e($via_wpp) ?></strong> · Envio de e-mail via: <strong><?= e($via) ?></strong>
-  <?php if ($ultimo_erro): ?> · último erro: <code><?= e($ultimo_erro) ?></code><?php endif; ?></p>
 
 <?php if ($aviso): ?><p class="aviso"><?= e($aviso) ?></p><?php endif; ?>
 <?php if (isset($_GET['restaurado'])): ?>
-  <p class="<?= $_GET['restaurado'] ? 'sucesso' : 'erro' ?>"><?= $_GET['restaurado'] ? 'Demonstração restaurada: os dados fictícios voltaram ao começo.' : 'Não foi possível restaurar a demonstração.' ?></p>
+  <p class="<?= $_GET['restaurado'] ? 'sucesso' : 'erro' ?>"><?= $_GET['restaurado'] ? 'Demonstração restaurada. Os dados voltaram ao estado inicial, com as datas de hoje.' : 'Não foi possível restaurar a demonstração.' ?></p>
 <?php endif; ?>
 
-<?php if ($resultado): ?>
-  <div class="cartao">
-    <h2 style="margin-top:0">Resultado: como se hoje fosse <?= $resultado['quando']->format('d/m/Y') ?></h2>
-    <?php if (!$resultado['itens']): ?>
-      <p>Nenhum lembrete novo para essa data (ou eles já tinham sido enviados).</p>
-    <?php else: ?>
-      <ul>
-        <?php foreach ($resultado['itens'] as $i): ?>
-          <li><?= NOMES_TIPO[$i['tipo']] ?> · <?= e($i['canal']) ?> · <span class="etiqueta <?= $status_cls[$i['status']] ?>"><?= e($i['status']) ?></span></li>
-        <?php endforeach; ?>
-      </ul>
-    <?php endif; ?>
+<section class="painel">
+  <div class="painel-titulo">
+    <h2>Régua de lembretes</h2>
+    <span class="rotulo">Verificação a cada 15 minutos<?= $ultima ? ' · última em ' . data_br($ultima, true) : '' ?></span>
   </div>
-<?php endif; ?>
+  <div class="regua">
+    <div><strong>7 dias antes</strong><span>Lembrete com pedido de confirmação de presença</span></div>
+    <div><strong>3 dias antes</strong><span>Novo lembrete, apenas para quem ainda não confirmou</span></div>
+    <div><strong>No dia da consulta</strong><span>Horário, local e o que levar</span></div>
+    <div><strong>Após uma falta</strong><span>Convite para marcar nova consulta e contato da unidade</span></div>
+  </div>
+</section>
 
-<div class="grade">
-  <form method="post" class="cartao">
-    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-    <input type="hidden" name="acao" value="rodar">
-    <h2 style="margin-top:0">Simular passagem do tempo</h2>
-    <label for="dias">Rodar os lembretes como se hoje fosse…</label>
-    <select id="dias" name="dias">
-      <option value="0">Hoje (agora)</option>
-      <?php for ($d = 1; $d <= 10; $d++): ?>
-        <option value="<?= $d ?>">daqui a <?= $d ?> dia<?= $d > 1 ? 's' : '' ?> (<?= (new DateTime("+$d days"))->format('d/m') ?>)</option>
-      <?php endfor; ?>
-    </select>
-    <button class="botao largo" type="submit">Rodar lembretes</button>
-  </form>
-
-  <form method="post" class="cartao">
-    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-    <input type="hidden" name="acao" value="email_demo">
-    <h2 style="margin-top:0">E-mail da demonstração</h2>
-    <p class="rotulo">As contas de teste usam e-mails falsos (@demo.com). Os lembretes delas vão para este endereço.</p>
-    <p>Atual: <strong><?= $email_demo ? e(mascarar_email($email_demo)) : 'nenhum (os lembretes só ficam registrados)' ?></strong></p>
-    <input type="email" name="email_demo" value="" placeholder="Novo e-mail (deixe vazio e salve para remover)">
-    <button class="botao largo secundario" type="submit">Salvar</button>
-  </form>
+<div class="indicadores">
+  <div class="indicador"><div class="valor"><?= (int) ($semana['email'] ?? 0) ?></div><div class="descricao">E-mails nos últimos 7 dias</div></div>
+  <div class="indicador"><div class="valor"><?= (int) ($semana['whatsapp'] ?? 0) ?></div><div class="descricao">Mensagens de WhatsApp nos últimos 7 dias</div></div>
+  <div class="indicador ok"><div class="valor"><?= (int) $prox['conf'] ?> de <?= (int) $prox['total'] ?></div><div class="descricao">Consultas dos próximos 7 dias já confirmadas</div></div>
+  <div class="indicador <?= $falhas ? 'alerta' : '' ?>"><div class="valor"><?= $falhas ?></div><div class="descricao">Falhas de envio (são tentadas novamente)</div></div>
 </div>
+<?php if ($ultimo_erro): ?><p class="erro">Último erro no envio de e-mail: <code><?= e($ultimo_erro) ?></code></p><?php endif; ?>
 
-<form method="post" action="restaurar.php" class="cartao" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-  <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-  <div style="flex:1;min-width:220px"><strong>Restaurar demonstração</strong><br>
-    <span class="rotulo">Volta todas as gestantes, consultas e conversas do WhatsApp para o começo (com as datas de hoje). Use antes de apresentar.</span></div>
-  <button class="botao secundario" type="submit">↺ Restaurar</button>
-</form>
+<section class="painel">
+  <div class="painel-titulo"><h2>Últimos envios</h2><span class="rotulo">Sem dados pessoais: apenas unidade, data da consulta, etapa e canal</span></div>
+  <div class="tabela-rolagem">
+  <table>
+    <thead><tr><th>Enviado em</th><th>Unidade</th><th>Consulta</th><th>Etapa</th><th>Canal</th><th>Situação</th></tr></thead>
+    <tbody>
+    <?php foreach ($historico as $h): [$cls, $txt] = situacao_envio($h); ?>
+      <tr>
+        <td><?= data_br($h['enviado_em'], true) ?></td>
+        <td><?= e($h['unidade']) ?></td>
+        <td><?= data_br($h['data_hora'], true) ?></td>
+        <td><?= NOMES_TIPO[$h['tipo']] ?></td>
+        <td><?= NOMES_CANAL[$h['canal']] ?? e($h['canal']) ?></td>
+        <td><span class="etiqueta <?= $cls ?>"><?= $txt ?></span></td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$historico): ?><tr><td colspan="6" class="vazio">Nenhum lembrete enviado ainda.</td></tr><?php endif; ?>
+    </tbody>
+  </table>
+  </div>
+  <div class="contagem">Registrado: lembrete gerado para uma conta de teste, sem envio real. Os 30 envios mais recentes.</div>
+</section>
 
-<h2>Últimos envios</h2>
-<form method="post" style="margin-bottom:10px" onsubmit="return confirm('Apagar o histórico de lembretes?')">
-  <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-  <input type="hidden" name="acao" value="zerar">
-  <button class="botao secundario" type="submit">Apagar histórico (repetir a demo)</button>
-</form>
-<div class="tabela-rolagem">
-<table>
-  <thead><tr><th>Enviado em</th><th>Unidade</th><th>Consulta</th><th>Lembrete</th><th>Canal</th><th>Situação</th></tr></thead>
-  <tbody>
-  <?php foreach ($historico as $h): ?>
-    <tr>
-      <td><?= data_br($h['enviado_em'], true) ?></td>
-      <td><?= e($h['unidade']) ?></td>
-      <td><?= data_br($h['data_hora'], true) ?></td>
-      <td><?= NOMES_TIPO[$h['tipo']] ?></td>
-      <td><?= e($h['canal']) ?></td>
-      <td><span class="etiqueta <?= $status_cls[$h['status']] ?>"><?= e($h['status']) ?></span></td>
-    </tr>
-  <?php endforeach; ?>
-  <?php if (!$historico): ?><tr><td colspan="6">Nenhum lembrete enviado ainda.</td></tr><?php endif; ?>
-  </tbody>
-</table>
-</div>
+<details class="ferramentas" <?= ($resultado || $aviso || isset($_GET['restaurado'])) ? 'open' : '' ?>>
+  <summary>Ferramentas da demonstração (uso na apresentação do hackathon)</summary>
+  <div class="ferramentas-corpo">
+    <p class="rotulo">Em produção esta seção não existe: os lembretes saem sozinhos. Aqui ela serve para mostrar à banca, em poucos minutos, o que aconteceria ao longo dos dias.</p>
+
+    <?php if ($resultado): ?>
+      <div class="cartao">
+        <strong>Simulação: como se hoje fosse <?= $resultado['quando']->format('d/m/Y') ?></strong>
+        <?php if (!$resultado['itens']): ?>
+          <p class="rotulo" style="margin:6px 0 0">Nenhum lembrete novo para essa data (os devidos já tinham sido enviados).</p>
+        <?php else: ?>
+          <p class="rotulo" style="margin:6px 0 0"><?= count($resultado['itens']) ?> lembrete(s) gerado(s). Veja em "Últimos envios".</p>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
+
+    <div class="cartao demo-qr">
+      <div>
+        <strong>WhatsApp simulado</strong>
+        <p class="rotulo">A banca pode abrir no celular, escolher uma pessoa gestante e conversar com o assistente.</p>
+        <p><a class="botao" href="../demo/" target="_blank">Abrir a demonstração</a></p>
+        <p class="rotulo" style="word-break:break-all;margin:0"><?= e(APP_URL) ?>/demo/</p>
+      </div>
+      <div id="qrcode" aria-label="QR code da demonstração"></div>
+    </div>
+
+    <div class="grade-2">
+      <form method="post" class="cartao">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="acao" value="rodar">
+        <strong>Simular a passagem do tempo</strong>
+        <label for="dias">Gerar os lembretes como se hoje fosse</label>
+        <select id="dias" name="dias">
+          <option value="0">Hoje (agora)</option>
+          <?php for ($d = 1; $d <= 10; $d++): ?>
+            <option value="<?= $d ?>"><?= (new DateTime("+$d days"))->format('d/m') ?> (daqui a <?= $d ?> dia<?= $d > 1 ? 's' : '' ?>)</option>
+          <?php endfor; ?>
+        </select>
+        <button class="botao largo" type="submit">Simular</button>
+      </form>
+
+      <form method="post" class="cartao">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="acao" value="email_demo">
+        <strong>E-mail da apresentação</strong>
+        <p class="rotulo">Os lembretes de <?= e(count($personagens) > 1 ? implode(', ', array_slice($personagens, 0, -1)) . ' e ' . end($personagens) : implode('', $personagens)) ?> chegam neste endereço. Os das demais contas de teste ficam apenas registrados.</p>
+        <p style="margin:0 0 6px">Atual: <strong><?= $email_demo ? e(mascarar_email($email_demo)) : 'nenhum' ?></strong></p>
+        <input type="email" name="email_demo" value="" placeholder="Novo e-mail (deixe vazio e salve para remover)">
+        <button class="botao largo secundario" type="submit">Salvar</button>
+      </form>
+    </div>
+
+    <div class="grade-2">
+      <form method="post" action="restaurar.php" class="cartao">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <strong>Restaurar demonstração</strong>
+        <p class="rotulo">Volta pessoas gestantes, consultas e conversas do WhatsApp ao estado inicial, com as datas de hoje. Use antes de apresentar.</p>
+        <button class="botao secundario" type="submit">Restaurar</button>
+      </form>
+      <form method="post" class="cartao" onsubmit="return confirm('Apagar o histórico de envios?')">
+        <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+        <input type="hidden" name="acao" value="zerar">
+        <strong>Apagar histórico de envios</strong>
+        <p class="rotulo">Permite repetir a simulação de lembretes desde o início, sem mudar as consultas.</p>
+        <button class="botao secundario" type="submit">Apagar histórico</button>
+      </form>
+    </div>
+  </div>
+</details>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>try { new QRCode(document.getElementById('qrcode'), { text: <?= json_encode(APP_URL . '/demo/') ?>, width: 150, height: 150, colorDark: '#123e6e' }); } catch (e) {}</script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

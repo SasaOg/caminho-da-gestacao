@@ -1,5 +1,5 @@
 <?php
-// Restaura os dados fictícios da demonstração (recria o banco a partir de database/schema.sql).
+// Restaura os dados da demonstração (recria o banco a partir de database/schema.sql).
 // Mantém o e-mail da demonstração configurado.
 require __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/app.php';
