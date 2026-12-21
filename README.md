@@ -27,7 +27,7 @@ Um módulo de acompanhamento do pré-natal pensado para entrar no **Meu SUS Digi
 - **Confirma a presença com um toque** pelo lembrete ou pelo app.
 - **Reagenda sozinha**, sem enfrentar fila. Ela escolhe o motivo (horário, transporte, trabalho, filhos ou outro) e um novo horário.
 - Conforme o motivo, recebe orientação de apoio: transporte sanitário, TFD, direitos de quem trabalha, com o telefone da unidade.
-- Vê o que levar na consulta e o contato da unidade, e pode pedir que a equipe ligue.
+- Vê o que levar na consulta e o contato da unidade.
 - Escolhe por onde quer receber os lembretes (WhatsApp, e-mail ou nenhum) e pode ativar **mensagens discretas**, que não mencionam pré-natal nem gestação no aviso da tela.
 - Linguagem acolhedora e inclusiva, com respeito ao nome social.
 
@@ -60,7 +60,7 @@ Um módulo de acompanhamento do pré-natal pensado para entrar no **Meu SUS Digi
 
 Os lembretes saem por **e-mail** e **WhatsApp**, sem nenhuma ação da equipe.
 
-**Sinal de alerta:** se a pessoa escrever no WhatsApp algo como "estou com sangramento" ou "muita dor", o assistente para o menu, orienta ligar para o **192** ou ir à maternidade na hora, lembra que não substitui um profissional de saúde e avisa a equipe, que vê um alerta no topo do painel. Se a pessoa pede ajuda ou atendimento ("preciso falar com um médico"), o assistente explica que não responde dúvidas de saúde, oferece a ligação da equipe e o contato da unidade e lembra dos sinais que pedem atendimento imediato. Mensagens que ele não entende recebem as opções disponíveis e o caminho para falar com uma pessoa.
+**Sinal de alerta:** se a pessoa escrever no WhatsApp algo como "estou com sangramento" ou "muita dor", o assistente para o menu, orienta ligar para o **192** ou ir à maternidade na hora, lembra que não substitui um profissional de saúde e avisa a equipe, que vê um alerta no topo do painel. Se a pessoa pede ajuda ou atendimento ("preciso falar com um médico"), o assistente explica que não responde dúvidas de saúde, passa o contato da unidade (telefone, horário e endereço) e lembra dos sinais que pedem atendimento imediato. Mensagens que ele não entende recebem as opções disponíveis e o contato da unidade.
 
 ---
 
