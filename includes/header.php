@@ -30,7 +30,7 @@ $classe_corpo = $perfil_topo === 'gestante' ? 'perfil-gestante' : ($perfil_topo 
   <title><?= e($titulo ?? 'Caminho da Gestação') ?> · Caminho da Gestação</title>
   <link rel="icon" href="data:image/svg+xml,<?= rawurlencode(logo_svg(40)) ?>">
   <link rel="preload" href="<?= $base ?>assets/fonts/lexend-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="<?= $base ?>assets/style.css?v=10">
+  <link rel="stylesheet" href="<?= $base ?>assets/style.css?v=11">
 </head>
 <body class="<?= $classe_corpo ?>">
 <header class="topo">
