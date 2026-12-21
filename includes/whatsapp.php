@@ -143,6 +143,15 @@ const SINAIS_ALERTA = [
     'perdi liquido', 'perdendo liquido', 'saindo liquido', 'bolsa estourou', 'bolsa rompeu', 'rompeu a bolsa', 'estourou a bolsa',
     'nao sinto o bebe', 'bebe nao mexe', 'bebe parou de mexer', 'parou de mexer', 'nao mexe', 'febre', 'convuls', 'desmai',
     'visao embacada', 'visao turva', 'vista embacada', 'dor de cabeca forte', 'falta de ar', 'nao consigo respirar', 'inchaco', 'inchada',
+    'socorro', 'emergencia', 'urgente', 'urgencia', 'passando mal', 'muito mal', 'tontura', 'tonta', 'vomit', 'pressao alta', 'pressao subiu',
+    'mexendo menos', 'nao esta mexendo', 'nao ta mexendo',
+];
+
+// Pedido de ajuda ou de atendimento que o robô não sabe responder: oferece falar com a equipe
+const PEDIDOS_AJUDA = [
+    'medic', 'doutor', 'enfermeir', 'atendimento', 'atendente', 'ajuda', 'ajudar', 'duvida', 'pergunta', 'falar com alguem',
+    'falar com uma pessoa', 'falar com a equipe', 'humano', 'pessoa de verdade', 'sintoma', 'dor', 'sentindo', 'remedio',
+    'exame', 'resultado', 'vacina', 'preocupada', 'preocupado', 'medo',
 ];
 
 function sem_acento(string $t): string {
@@ -171,6 +180,24 @@ function bot_alerta(PDO $pdo, array $g, string $texto): void {
         . (!empty($un['telefone']) ? "\nTelefone da unidade: " . $un['telefone'] : ''));
 }
 
+function e_pedido_de_ajuda(string $texto): bool {
+    $t = sem_acento($texto);
+    foreach (PEDIDOS_AJUDA as $p) { if (strpos($t, $p) !== false) return true; }
+    return false;
+}
+
+// Quando a pessoa pede ajuda ou atendimento: o robô diz o que não pode fazer, oferece a equipe e lembra dos sinais de alerta
+function bot_ajuda(PDO $pdo, array $g): void {
+    $un = unidade_contato($pdo, (int) $g['unidade_id']);
+    porta_de_saida($pdo, chat_de((int) $g['id']),
+        "Entendi que você precisa de ajuda. 💛\n\n"
+        . "Sou um assistente automático: não consigo responder dúvidas de saúde e *não substituo a avaliação de um profissional*.\n"
+        . "Posso pedir para a equipe da " . ($un['nome'] ?? 'sua unidade') . " ligar para você, ou passar o contato da unidade.\n\n"
+        . "⚠️ Se você está sentindo algo diferente, como dor forte, sangramento, febre, perda de líquido ou o bebê mexendo menos, "
+        . "procure atendimento agora: ligue *192 (SAMU)* ou vá à maternidade.", null,
+        [['id' => 'retorno', 'titulo' => '📲 Quero que me liguem'], BOTAO_CONTATO]);
+}
+
 function bot_texto(PDO $pdo, array $g, string $texto): void {
     if (e_sinal_de_alerta($texto)) { bot_alerta($pdo, $g, $texto); return; }
     $t = mb_strtolower(trim($texto));
@@ -180,9 +207,15 @@ function bot_texto(PDO $pdo, array $g, string $texto): void {
         return;
     }
     if (in_array($t, ['3', 'contato', 'telefone', 'ligar', 'endereço', 'endereco'], true)) { bot_botao($pdo, $g, 'contato'); return; }
+    if (e_pedido_de_ajuda($texto)) { bot_ajuda($pdo, $g); return; }
+    $saudacao = preg_match('/^(oi|ola|olá|bom dia|boa tarde|boa noite|e ai|opa)\b/u', $t);
     porta_de_saida($pdo, chat_de((int) $g['id']),
-        "Sou o assistente do *Caminho da Gestação*.\nPosso confirmar ou reagendar a sua consulta e passar o contato da sua unidade.\n\nResponda *1* para confirmar, *2* para reagendar ou *3* para ver o contato da unidade.\n\nEm emergência, ligue *192 (SAMU)*. Este canal é automático e não substitui a avaliação de um profissional de saúde.", null,
-        [BOTAO_CONTATO]);
+        ($saudacao ? "Oi! 💛 " : "Desculpe, não entendi a sua mensagem. ")
+        . "Sou um assistente automático e consigo ajudar com a sua consulta:\n\n"
+        . "*1* para confirmar presença\n*2* para reagendar\n*3* para ver o contato da unidade\n\n"
+        . "Para falar com uma pessoa da equipe, toque em *Quero que me liguem*.\n"
+        . "Em emergência, ligue *192 (SAMU)*. Este canal não substitui a avaliação de um profissional de saúde.", null,
+        [['id' => 'retorno', 'titulo' => '📲 Quero que me liguem'], BOTAO_CONTATO]);
 }
 
 // Resposta da tela do Flow (motivo + novo horário)
