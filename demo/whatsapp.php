@@ -1,5 +1,5 @@
 <?php
-// Simulador do WhatsApp (público, dados fictícios). Usa só recursos da API oficial:
+// Simulador do WhatsApp (público, só contas de teste). Usa só recursos da API oficial:
 // texto, botões de resposta rápida e WhatsApp Flows (tela de agendamento dentro do app).
 require __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/lembretes.php';
@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && csrf_ok()) {
     } elseif ($acao === 'botao') {
         $id = (string) ($_POST['id'] ?? '');
         $rotulo = (string) ($_POST['rotulo'] ?? '');
-        if (in_array($id, ['confirmar', 'reagendar', 'marcar', 'equipe'], true)) {
+        if (in_array($id, ['confirmar', 'reagendar', 'marcar', 'contato', 'equipe', 'retorno'], true)) {
             registrar_mensagem($pdo, $chat, 'entrada', $rotulo ?: $id, null);
             bot_botao($pdo, $g, $id);
         }
@@ -79,12 +79,12 @@ function fmt_wpp(string $t): string {
 </head>
 <body>
 <div class="wpp-pagina">
-  <div class="wpp-faixa">Simulação de WhatsApp · protótipo com dados fictícios · <a href="index.php">trocar pessoa</a></div>
+  <div class="wpp-faixa">Simulação de WhatsApp · demonstração do protótipo · <a href="index.php">trocar pessoa</a></div>
 
   <div class="wpp-app">
     <header class="wpp-topo">
       <a class="wpp-voltar" href="index.php" aria-label="Voltar">←</a>
-      <div class="wpp-avatar">🌱</div>
+      <div class="wpp-avatar"><svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><path d="M9 26c3-1 4-4 6-7s5-4 7-7" fill="none" stroke="#1f5fa6" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 5.2"/><circle cx="23.5" cy="10" r="3.6" fill="#1f5fa6"/><circle cx="9" cy="26" r="2" fill="#7fa6d3"/></svg></div>
       <div class="wpp-contato">
         <strong><?= e($g['unidade_nome']) ?></strong>
         <span>Caminho da Gestação · conta comercial</span>
@@ -151,9 +151,10 @@ function fmt_wpp(string $t): string {
     <h2>No sistema agora</h2>
     <p class="rotulo">O que a equipe de saúde vê sobre <?= e($nome) ?>:</p>
     <ul>
-      <li>Próxima consulta: <strong><?= $proxima ? data_br($proxima['data_hora'], true) . ($proxima['status'] === 'confirmada' ? ' ✅ confirmada' : ' ⏳ sem confirmação') : '— nenhuma marcada' ?></strong></li>
+      <li>Próxima consulta: <strong><?= $proxima ? data_br($proxima['data_hora'], true) . ($proxima['status'] === 'confirmada' ? ' · confirmada' : ' · aguardando confirmação') : 'nenhuma marcada' ?></strong></li>
       <li>Índice de atenção: <strong><?= rotulo_faixa($g_indice['faixa']) ?> · <?= $g_indice['pontos'] ?> de 5</strong></li>
       <li>Na lista de busca ativa: <strong><?= $g_indice['busca_ativa'] ? 'sim' : 'não' ?></strong></li>
+      <?php if ($g_indice['pediu_retorno']): ?><li>Pedido de ligação da equipe: <strong>aguardando</strong></li><?php endif; ?>
     </ul>
     <div class="wpp-sistema-acoes">
       <form method="post">
@@ -201,7 +202,7 @@ function fmt_wpp(string $t): string {
         </div>
       <?php endforeach; ?>
       <h3>Escolha o dia</h3>
-      <?php if (!$por_dia): ?><p class="flow-sub">Não há horários livres. A sua equipe vai entrar em contato.</p><?php endif; ?>
+      <?php if (!$por_dia): ?><p class="flow-sub">Não há horários livres nas próximas semanas. Fale com a sua unidade pelo botão "Contato da unidade".</p><?php endif; ?>
       <div class="flow-chips">
         <?php $i = 0; foreach ($por_dia as $dia => $hs): ?>
           <button type="button" class="flow-chip<?= $i++ === 0 ? ' ativo' : '' ?>" data-dia="<?= $dia ?>" onclick="escolherDia('<?= $dia ?>')">
