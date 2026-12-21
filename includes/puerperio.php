@@ -14,7 +14,14 @@ const ORIENTACOES_PUERPERIO = [
     ['Amamentação', 'O leite materno é o único alimento de que o bebê precisa até os 6 meses. Se doer, rachar ou o bebê não pegar o peito, procure a unidade: a equipe ajuda.'],
 ];
 
-const SINAIS_ALERTA_PUERPERIO = 'febre; sangramento muito forte ou com cheiro ruim; dor forte na barriga ou nos pontos; mama vermelha e dolorida com febre; dor de cabeça forte ou falta de ar; tristeza ou desânimo que não passam';
+const SINAIS_ALERTA_PUERPERIO = [
+    'Febre',
+    'Sangramento muito forte ou com cheiro ruim',
+    'Dor forte na barriga ou nos pontos',
+    'Mama vermelha, quente e dolorida, com febre',
+    'Dor de cabeça forte ou falta de ar',
+    'Tristeza ou desânimo que não passam',
+];
 
 // Pessoas no puerpério que o profissional acompanha (mesma regra de área do pré-natal)
 function puerperas_visiveis(PDO $pdo, array $u): array {
@@ -80,7 +87,9 @@ function marcar_consulta_puerperio(PDO $pdo, int $gestante_id, int $unidade_id, 
 function card_orientacoes_puerperio(): string {
     $h = '<div class="cartao orientacoes"><h2 style="margin-top:0">Cuidados depois do parto</h2><ul>';
     foreach (ORIENTACOES_PUERPERIO as [$titulo, $texto]) $h .= '<li><strong>' . e($titulo) . '.</strong> ' . e($texto) . '</li>';
-    $h .= '</ul><p class="alerta-suave"><strong>Procure atendimento logo</strong> se tiver: ' . e(SINAIS_ALERTA_PUERPERIO)
-        . '. Em emergência, ligue 192 (SAMU). Estas orientações não substituem a avaliação da sua equipe de saúde.</p></div>';
+    $h .= '</ul><div class="alerta-suave"><strong>Fique de olho nestes sinais</strong><ul>';
+    foreach (SINAIS_ALERTA_PUERPERIO as $sinal) $h .= '<li>' . e($sinal) . '</li>';
+    $h .= '</ul>Se notar algum deles, procure a sua unidade de saúde ou a maternidade. Em emergência, ligue 192 (SAMU).</div>'
+        . '<p class="rotulo" style="margin:10px 0 0">Estas orientações não substituem a avaliação da sua equipe de saúde.</p></div>';
     return $h;
 }

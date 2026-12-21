@@ -30,7 +30,7 @@ $classe_corpo = $perfil_topo === 'gestante' ? 'perfil-gestante' : ($perfil_topo 
   <title><?= e($titulo ?? 'Caminho da Gestação') ?> · Caminho da Gestação</title>
   <link rel="icon" href="data:image/svg+xml,<?= rawurlencode(logo_svg(40)) ?>">
   <link rel="preload" href="<?= $base ?>assets/fonts/lexend-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="<?= $base ?>assets/style.css?v=15">
+  <link rel="stylesheet" href="<?= $base ?>assets/style.css?v=16">
   <script>
     // Remove a versão antiga do modo offline (sw.js sem versão), que guardava o visual antigo
     if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) {
