@@ -27,36 +27,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $titulo = 'Entrar';
 require __DIR__ . '/includes/header.php';
 ?>
-<div class="cartao formulario">
-  <h1>Entrar</h1>
-  <p class="subtitulo">Pessoa gestante ou equipe de saúde.</p>
+<div class="entrar">
+  <div class="cartao formulario">
+    <h1>Entrar</h1>
+    <p class="subtitulo">Para pessoas gestantes e equipes de saúde.</p>
 
-  <?php if ($erro): ?><p class="erro"><?= e($erro) ?></p><?php endif; ?>
+    <?php if ($erro): ?><p class="erro"><?= e($erro) ?></p><?php endif; ?>
 
-  <form method="post" action="login.php">
-    <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
-    <label for="email">E-mail</label>
-    <input type="email" id="email" name="email" required autocomplete="username"
-           value="<?= e($_POST['email'] ?? '') ?>">
-    <label for="senha">Senha</label>
-    <input type="password" id="senha" name="senha" required autocomplete="current-password">
-    <button class="botao largo" type="submit">Entrar</button>
-  </form>
+    <form method="post" action="login.php">
+      <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+      <label for="email">E-mail</label>
+      <input type="email" id="email" name="email" required autocomplete="username"
+             value="<?= e($_POST['email'] ?? '') ?>">
+      <label for="senha">Senha</label>
+      <input type="password" id="senha" name="senha" required autocomplete="current-password">
+      <button class="botao largo" type="submit">Entrar</button>
+    </form>
 
-  <p class="aviso" style="margin-top:16px">Em produção, o acesso seria pelo gov.br.</p>
+    <p class="info" style="margin-top:16px">Em produção, o acesso seria pela conta gov.br.</p>
 
-  <details class="contas-teste">
-    <summary>Contas de teste (protótipo)</summary>
-    <p>Senha de todas: <code>demo1234</code></p>
-    <ul>
-      <li>Pessoa gestante: <code>joana@demo.com</code> ou <code>rafa@demo.com</code></li>
-      <li>Agente comunitário (São Paulo): <code>agente@demo.com</code></li>
-      <li>Enfermagem (São Paulo): <code>enfermagem@demo.com</code></li>
-      <li>Agentes Indígenas de Saúde (DSEI): <code>ais@demo.com</code>, <code>ais2@demo.com</code>, <code>ais3@demo.com</code></li>
-      <li>Enfermagem em outras unidades: <code>enfermagem-dsei@demo.com</code>, <code>enfermagem-belem@demo.com</code>,
-          <code>enfermagem-recife@demo.com</code>, <code>enfermagem-goiania@demo.com</code>, <code>enfermagem-poa@demo.com</code></li>
-      <li>Gestão: <code>gestao@demo.com</code></li>
-    </ul>
-  </details>
+    <details class="contas-teste">
+      <summary>Contas de teste do protótipo</summary>
+      <p>Senha de todas: <code>demo1234</code></p>
+      <ul>
+        <li>Pessoa gestante: <code>joana@demo.com</code> ou <code>rafa@demo.com</code> (Rafael, homem trans, com nome social)</li>
+        <li>Agente comunitário (São Paulo): <code>agente@demo.com</code></li>
+        <li>Enfermagem (São Paulo): <code>enfermagem@demo.com</code></li>
+        <li>Tefé (AM): <code>enfermagem-tefe@demo.com</code>, <code>agente-tefe@demo.com</code> (cidade) e
+            <code>enfermagem-dsei@demo.com</code>, <code>ais@demo.com</code>, <code>ais2@demo.com</code>, <code>ais3@demo.com</code> (aldeias)</li>
+        <li>Enfermagem em outras unidades: <code>enfermagem-belem@demo.com</code>, <code>enfermagem-recife@demo.com</code>,
+            <code>enfermagem-goiania@demo.com</code>, <code>enfermagem-poa@demo.com</code></li>
+        <li>Gestão: <code>gestao@demo.com</code></li>
+      </ul>
+    </details>
+  </div>
+
+  <aside class="quem-usa" aria-label="Quem usa o Caminho da Gestação">
+    <h2>Quem usa</h2>
+    <div class="perfil-uso">
+      <?= icone_estagio(1, 44) ?>
+      <div><h3>Pessoa gestante</h3><p>Recebe lembretes no WhatsApp e no e-mail, confirma a consulta com um toque e reagenda sem enfrentar fila, com informação sobre os apoios que existem.</p></div>
+    </div>
+    <div class="perfil-uso">
+      <?= icone_estagio(2, 44) ?>
+      <div><h3>Equipe de saúde</h3><p>Vê quem precisa de contato primeiro, registra a busca ativa e sabe quais benefícios e direitos orientar para cada pessoa.</p></div>
+    </div>
+    <div class="perfil-uso">
+      <?= icone_estagio(3, 44) ?>
+      <div><h3>Gestão</h3><p>Acompanha indicadores por região, estado e unidade, sem acesso a dados pessoais.</p></div>
+    </div>
+  </aside>
 </div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

@@ -34,7 +34,7 @@ if ($c) {
         $situacao = 'indisponivel';
     }
 }
-$nome = $c ? ($c['nome_social'] ?: explode(' ', $c['nome'])[0]) : '';
+$nome = $c ? primeiro_nome($c['nome'], $c['nome_social']) : '';
 
 $titulo = 'Confirmar presença';
 require __DIR__ . '/includes/header.php';
