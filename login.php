@@ -50,7 +50,7 @@ require __DIR__ . '/includes/header.php';
       <summary>Contas de teste do protótipo</summary>
       <p>Senha de todas: <code>demo1234</code></p>
       <ul>
-        <li>Pessoa gestante: <code>joana@demo.com</code> ou <code>rafa@demo.com</code> (Rafael, homem trans, com nome social)</li>
+        <li>Pessoa gestante: <code>joana@demo.com</code> ou <code>rafa@demo.com</code> (Rafael Costa)</li>
         <li>Vitória (ES): <code>enfermagem@demo.com</code>, <code>agente@demo.com</code></li>
         <li>Roraima: <code>enfermagem-boavista@demo.com</code>, <code>agente-boavista@demo.com</code> (Boa Vista) e
             <code>enfermagem-dsei@demo.com</code>, <code>ais@demo.com</code>, <code>ais2@demo.com</code>, <code>ais3@demo.com</code> (aldeias)</li>
