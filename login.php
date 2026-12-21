@@ -50,8 +50,11 @@ require __DIR__ . '/includes/header.php';
     <p>Senha de todas: <code>demo1234</code></p>
     <ul>
       <li>Pessoa gestante: <code>joana@demo.com</code> ou <code>rafa@demo.com</code></li>
-      <li>Agente comunitário: <code>agente@demo.com</code></li>
-      <li>Enfermagem: <code>enfermagem@demo.com</code></li>
+      <li>Agente comunitário (São Paulo): <code>agente@demo.com</code></li>
+      <li>Enfermagem (São Paulo): <code>enfermagem@demo.com</code></li>
+      <li>Agente Indígena de Saúde (DSEI): <code>ais@demo.com</code></li>
+      <li>Enfermagem em outras unidades: <code>enfermagem-dsei@demo.com</code>, <code>enfermagem-belem@demo.com</code>,
+          <code>enfermagem-recife@demo.com</code>, <code>enfermagem-goiania@demo.com</code>, <code>enfermagem-poa@demo.com</code></li>
       <li>Gestão: <code>gestao@demo.com</code></li>
     </ul>
   </details>
