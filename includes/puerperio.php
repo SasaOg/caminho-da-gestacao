@@ -9,9 +9,26 @@ const VISITA_ATE_DIAS = 7;
 // Orientações para a pessoa no pós-parto (referência: Caderneta da Gestante e Caderneta da Criança, Ministério da Saúde)
 const ORIENTACOES_PUERPERIO = [
     ['Consulta do puerpério', 'É para cuidar de você: recuperação do parto, pressão, pontos, amamentação e planejamento reprodutivo. Vá mesmo se estiver tudo bem.'],
-    ['Teste do pezinho', 'Deve ser feito entre o 3º e o 5º dia de vida do bebê, na unidade de saúde.'],
+    ['Primeira ida à unidade com o bebê', 'Entre o 3º e o 5º dia de vida, leve o bebê e a Caderneta da Criança à unidade de saúde. É quando se faz o teste do pezinho, e a equipe avalia você e o bebê.'],
     ['Vacinas do bebê', 'BCG e hepatite B logo depois do nascimento. As próximas ficam na Caderneta da Criança, que também aparece no app Meu SUS Digital.'],
     ['Amamentação', 'O leite materno é o único alimento de que o bebê precisa até os 6 meses. Se doer, rachar ou o bebê não pegar o peito, procure a unidade: a equipe ajuda.'],
+];
+
+// Documentos do bebê: o que a pessoa recebe na maternidade e o que precisa providenciar
+// (fontes: Lei 6.015/1973, art. 50; cartilhas de registro civil do Ministério dos Direitos Humanos)
+const DOCUMENTOS_BEBE = [
+    ['Declaração de Nascido Vivo (DNV)', 'A maternidade entrega este papel. Guarde bem: é com ele que se faz o registro.'],
+    ['Certidão de nascimento', 'Feita no cartório com a DNV e um documento seu. É gratuita. O prazo é de 15 dias depois do parto, ou 45 dias quando é a mãe quem registra (até 3 meses se o cartório ficar a mais de 30 km). Algumas maternidades têm cartório dentro.'],
+    ['Caderneta da Criança', 'Também é entregue na maternidade. Leve em toda consulta e vacina do bebê. Ela aparece ainda no app Meu SUS Digital.'],
+    ['Cartão do SUS do bebê', 'Peça na unidade de saúde levando a certidão de nascimento.'],
+];
+
+// O que levar na consulta do puerpério
+const O_QUE_LEVAR_PUERPERIO = [
+    'Caderneta da Gestante (a impressa ou a do app Meu SUS Digital)',
+    'Cartão do SUS ou CPF',
+    'Documento com foto',
+    'Se o bebê for junto: a Caderneta da Criança',
 ];
 
 const SINAIS_ALERTA_PUERPERIO = [
@@ -92,4 +109,18 @@ function card_orientacoes_puerperio(): string {
     $h .= '</ul>Se notar algum deles, procure a sua unidade de saúde ou a maternidade. Em emergência, ligue 192 (SAMU).</div>'
         . '<p class="rotulo" style="margin:10px 0 0">Estas orientações não substituem a avaliação da sua equipe de saúde.</p></div>';
     return $h;
+}
+
+// Cartão dos documentos do bebê
+function card_documentos_bebe(): string {
+    $h = '<div class="cartao orientacoes"><h2 style="margin-top:0">Documentos do bebê</h2><ul>';
+    foreach (DOCUMENTOS_BEBE as [$titulo, $texto]) $h .= '<li><strong>' . e($titulo) . '.</strong> ' . e($texto) . '</li>';
+    return $h . '</ul></div>';
+}
+
+// O que levar na consulta do puerpério
+function card_o_que_levar_puerperio(bool $hoje = false): string {
+    $h = '<div class="cartao o-que-levar"><h2 style="margin-top:0">' . ($hoje ? 'Sua consulta é hoje. Não esqueça de levar' : 'O que levar na consulta do puerpério') . '</h2><ul>';
+    foreach (O_QUE_LEVAR_PUERPERIO as $item) $h .= '<li>' . e($item) . '</li>';
+    return $h . '</ul></div>';
 }
