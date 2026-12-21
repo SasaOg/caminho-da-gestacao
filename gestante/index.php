@@ -1,5 +1,5 @@
 <?php
-// Visão da pessoa gestante (versão inicial — a linha do tempo completa vem na Etapa 3)
+// Visão da pessoa gestante: "Minha gestação" — resumo, próxima consulta e linha do tempo por trimestre
 require __DIR__ . '/../includes/auth.php';
 $u = exigir_perfil(['gestante']);
 
@@ -13,17 +13,62 @@ $g = $st->fetch();
 if (!$g) { exit('Cadastro de gestação não encontrado.'); }
 
 $semanas = semanas_gestacao($g['dum']);
+$dpp = (new DateTime($g['dum']))->modify('+280 days')->format('Y-m-d');   // data provável do parto
+$trimestre_atual = $semanas <= 13 ? 1 : ($semanas <= 27 ? 2 : 3);
 
-$st = $pdo->prepare("SELECT COUNT(*) FROM consultas WHERE gestante_id = ? AND status = 'realizada'");
+$st = $pdo->prepare('SELECT * FROM consultas WHERE gestante_id = ? ORDER BY data_hora');
 $st->execute([$g['id']]);
-$feitas = (int) $st->fetchColumn();
+$consultas = $st->fetchAll();
 
-$st = $pdo->prepare(
-    "SELECT * FROM consultas WHERE gestante_id = ? AND status IN ('agendada','confirmada')
-     AND data_hora >= NOW() ORDER BY data_hora LIMIT 1"
-);
+$st = $pdo->prepare('SELECT * FROM exames WHERE gestante_id = ? ORDER BY semana_inicio');
 $st->execute([$g['id']]);
-$proxima = $st->fetch();
+$exames = $st->fetchAll();
+
+$feitas = count(array_filter($consultas, fn($c) => $c['status'] === 'realizada'));
+$proxima = null;
+foreach ($consultas as $c) {
+    if (in_array($c['status'], ['agendada', 'confirmada'], true) && $c['data_hora'] >= date('Y-m-d H:i:s')) {
+        $proxima = $c;
+        break;
+    }
+}
+
+// Em que trimestre caiu cada consulta (pela semana de gestação na data)
+function trimestre_da_data(string $dum, string $data): int {
+    $sem = intdiv((new DateTime($dum))->diff(new DateTime(substr($data, 0, 10)))->days, 7);
+    return $sem <= 13 ? 1 : ($sem <= 27 ? 2 : 3);
+}
+function trimestre_do_exame(array $e): int {
+    return $e['semana_inicio'] <= 13 ? 1 : ($e['semana_inicio'] <= 27 ? 2 : 3);
+}
+
+// Texto e cor de cada consulta
+function situacao_consulta(array $c): array {
+    $futura = $c['data_hora'] >= date('Y-m-d H:i:s');
+    switch ($c['status']) {
+        case 'realizada':  return ['ok', 'Realizada'];
+        case 'confirmada': return ['ok', 'Confirmada'];
+        case 'agendada':   return $futura ? ['atencao', 'Aguardando sua confirmação'] : ['neutra', 'Agendada'];
+        case 'falta':      return ['prioridade', 'Não compareceu'];
+        case 'reagendada': return ['neutra', 'Reagendada'];
+        case 'cancelada':  return ['neutra', 'Cancelada'];
+    }
+    return ['neutra', $c['status']];
+}
+
+// Texto e cor de cada exame, de acordo com a semana atual
+function situacao_exame(array $e, int $semanas): array {
+    if ($e['status'] === 'realizado') return ['ok', 'Feito'];
+    if ($e['status'] === 'agendado')  return ['ok', 'Agendado'];
+    if ($semanas < $e['semana_inicio']) return ['neutra', 'Mais para frente'];
+    if ($semanas <= $e['semana_fim'])   return ['atencao', 'É a hora de fazer'];
+    return ['prioridade', 'Ainda não feito — fale com a sua equipe'];
+}
+
+$nomes_trimestre = [1 => '1º trimestre', 2 => '2º trimestre', 3 => '3º trimestre'];
+$faixas = [1 => 'até 13 semanas', 2 => '14 a 27 semanas', 3 => '28 semanas até o parto'];
+
+registrar_acesso($pdo, (int) $u['id'], (int) $g['id'], 'viu a própria gestação');
 
 $titulo = 'Minha gestação';
 $base = '../';
@@ -35,17 +80,63 @@ require __DIR__ . '/../includes/header.php';
 <div class="grade">
   <div class="cartao"><div class="numero"><?= $semanas ?></div><div class="rotulo">semanas de gestação</div></div>
   <div class="cartao"><div class="numero"><?= $feitas ?> de 7</div><div class="rotulo">consultas mínimas feitas</div></div>
+  <div class="cartao"><div class="numero"><?= data_br($dpp) ?></div><div class="rotulo">data provável do parto</div></div>
 </div>
 
 <div class="cartao">
   <h2 style="margin-top:0">Próxima consulta</h2>
-  <?php if ($proxima): ?>
+  <?php if ($proxima): [$cls, $txt] = situacao_consulta($proxima); ?>
     <p><strong><?= data_br($proxima['data_hora'], true) ?></strong> — <?= e($g['unidade_nome']) ?></p>
-    <span class="etiqueta <?= $proxima['status'] === 'confirmada' ? 'ok' : 'atencao' ?>">
-      <?= $proxima['status'] === 'confirmada' ? 'Confirmada' : 'Aguardando sua confirmação' ?>
-    </span>
+    <span class="etiqueta <?= $cls ?>"><?= $txt ?></span>
   <?php else: ?>
     <p class="aviso">Você não tem consulta marcada. A sua equipe de saúde vai entrar em contato, ou você pode procurar a sua unidade.</p>
   <?php endif; ?>
 </div>
+
+<h2>Seu caminho</h2>
+<div class="linha-tempo">
+<?php foreach ([1, 2, 3] as $t):
+    $cs = array_filter($consultas, fn($c) => trimestre_da_data($g['dum'], $c['data_hora']) === $t);
+    $es = array_filter($exames, fn($e) => trimestre_do_exame($e) === $t);
+    $estado = $t < $trimestre_atual ? 'passado' : ($t === $trimestre_atual ? 'atual' : 'futuro');
+?>
+  <section class="etapa <?= $estado ?>">
+    <div class="etapa-marca"></div>
+    <div class="etapa-corpo">
+      <h3><?= $nomes_trimestre[$t] ?> <small class="rotulo">· <?= $faixas[$t] ?></small></h3>
+      <?php if ($estado === 'atual'): ?>
+        <p class="voce-esta-aqui">📍 Você está aqui: semana <?= $semanas ?></p>
+      <?php endif; ?>
+
+      <?php if ($cs): ?>
+        <h4>Consultas</h4>
+        <ul class="itens">
+        <?php foreach ($cs as $c): [$cls, $txt] = situacao_consulta($c); ?>
+          <li><span><?= (int) $c['numero'] ?>ª consulta — <?= data_br($c['data_hora'], true) ?></span>
+              <span class="etiqueta <?= $cls ?>"><?= $txt ?></span></li>
+        <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+
+      <?php if ($es): ?>
+        <h4>Exames</h4>
+        <ul class="itens">
+        <?php foreach ($es as $e): [$cls, $txt] = situacao_exame($e, $semanas); ?>
+          <li><span><?= e($e['nome']) ?> <small class="rotulo">(semanas <?= (int) $e['semana_inicio'] ?> a <?= (int) $e['semana_fim'] ?>)</small></span>
+              <span class="etiqueta <?= $cls ?>"><?= $txt ?></span></li>
+        <?php endforeach; ?>
+        </ul>
+      <?php endif; ?>
+
+      <?php if (!$cs && !$es): ?><p class="rotulo">Nada marcado ainda para este período.</p><?php endif; ?>
+    </div>
+  </section>
+<?php endforeach; ?>
+</div>
+
+<p class="aviso">
+  O Ministério da Saúde recomenda começar o pré-natal até a 12ª semana e fazer pelo menos 7 consultas.
+  Se algo não parecer bem, procure a sua unidade. Em emergência, ligue 192 (SAMU).
+  Este aplicativo não substitui a orientação da sua equipe de saúde.
+</p>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
