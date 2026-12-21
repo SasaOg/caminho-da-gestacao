@@ -8,7 +8,7 @@
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS pedidos_retorno, mensagens_whatsapp, conversas_whatsapp, configuracoes, acessos_log, lembretes, contatos_busca_ativa, exames, consultas, gestantes, usuarios, unidades;
+DROP TABLE IF EXISTS codigos_senha, pedidos_retorno, mensagens_whatsapp, conversas_whatsapp, configuracoes, acessos_log, lembretes, contatos_busca_ativa, exames, consultas, gestantes, usuarios, unidades;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -143,6 +143,18 @@ CREATE TABLE pedidos_retorno (                  -- a pessoa gestante pediu que a
 CREATE TABLE configuracoes (                     -- ajustes do protótipo (ex.: e-mail que recebe os lembretes da demo)
   chave VARCHAR(60) PRIMARY KEY,
   valor VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE codigos_senha (                    -- "Esqueci a senha": códigos de verificação (apagados na restauração diária)
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  usuario_id INT NULL,
+  email_destino VARCHAR(190) NOT NULL,
+  codigo_hash VARCHAR(255) NOT NULL,
+  ip VARCHAR(45) NOT NULL,
+  criado_em DATETIME NOT NULL,
+  expira_em DATETIME NOT NULL,
+  tentativas INT NOT NULL DEFAULT 0,
+  usado TINYINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE acessos_log (                       -- LGPD: quem viu o quê e quando
