@@ -85,7 +85,7 @@ $mensagens_ok = [
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Caminho da Gestação no app</title>
 <link rel="preload" href="../assets/fonts/lexend-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=13">
+<link rel="stylesheet" href="../assets/style.css?v=14">
 <link rel="stylesheet" href="../assets/celular.css?v=1">
 </head>
 <body class="cel perfil-gestante">
@@ -101,7 +101,9 @@ $mensagens_ok = [
     <a class="cel-aviso" href="<?= e($url('modulo')) ?>">
       <span class="cel-aviso-marca"><?= logo_svg(28) ?></span>
       <span>
-        <?php if ($proxima && $proxima['status'] === 'agendada'): ?>
+        <?php if ($g['situacao'] !== 'acompanhamento'): ?>
+          <strong>Acompanhamento encerrado</strong><br>Os lembretes estão pausados
+        <?php elseif ($proxima && $proxima['status'] === 'agendada'): ?>
           <strong>Confirme a sua consulta</strong><br>Pré-natal em <?= dia_semana($proxima['data_hora']) ?>, <?= data_br($proxima['data_hora'], true) ?>
         <?php elseif ($proxima): ?>
           <strong>Próxima consulta confirmada</strong><br><?= dia_semana($proxima['data_hora']) ?>, <?= data_br($proxima['data_hora'], true) ?>
@@ -143,6 +145,11 @@ $mensagens_ok = [
       <?= card_apoio($_GET['motivo'] ?? '', $indigena, false, $un) ?>
     <?php endif; ?>
 
+    <?php if ($g['situacao'] !== 'acompanhamento'): ?>
+      <div class="cartao"><h2 class="cel-h2">Acompanhamento encerrado</h2>
+        <p>O seu acompanhamento do pré-natal nesta unidade foi encerrado pela equipe, e os lembretes foram pausados. Se tiver dúvidas, fale com a sua unidade.</p></div>
+      <?= card_contato_unidade($un) ?>
+    <?php else: ?>
     <div class="cel-resumo">
       <div><strong><?= $semanas ?></strong><span>semanas</span></div>
       <div><strong><?= $feitas ?> de 7</strong><span>consultas feitas</span></div>
@@ -187,6 +194,7 @@ $mensagens_ok = [
     <?php if ($proxima): ?><?= card_o_que_levar(substr($proxima['data_hora'], 0, 10) === date('Y-m-d')) ?><?php endif; ?>
 
     <?= card_contato_unidade($un) ?>
+    <?php endif; ?>
 
     <p class="cel-nota">Este módulo não substitui a orientação da sua equipe de saúde. Em emergência, ligue 192 (SAMU).</p>
   </main>

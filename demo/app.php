@@ -23,7 +23,7 @@ require __DIR__ . '/../includes/header.php';
     <ol class="app-passos">
       <li>A pessoa abre o Meu SUS Digital e entra com a conta gov.br.</li>
       <li>O aviso da próxima consulta aparece logo no início, e o módulo fica em Serviços.</li>
-      <li>Ela confirma, reagenda e acompanha o próprio caminho, com os mesmos dados do e-SUS APS.</li>
+      <li>Ela confirma, reagenda e acompanha o próprio caminho. Em produção, o módulo usaria os dados da agenda do e-SUS APS.</li>
       <li>A equipe da unidade vê tudo no painel, e a gestão, só os números agregados.</li>
     </ol>
 

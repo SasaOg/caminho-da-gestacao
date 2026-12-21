@@ -155,6 +155,7 @@ function fmt_wpp(string $t): string {
       <li>Próxima consulta: <strong><?= $proxima ? data_br($proxima['data_hora'], true) . ($proxima['status'] === 'confirmada' ? ' · confirmada' : ' · aguardando confirmação') : 'nenhuma marcada' ?></strong></li>
       <li>Índice de atenção: <strong><?= rotulo_faixa($g_indice['faixa']) ?> · <?= $g_indice['pontos'] ?> de 5</strong></li>
       <li>Na lista de busca ativa: <strong><?= $g_indice['busca_ativa'] ? 'sim' : 'não' ?></strong></li>
+      <?php if ($g_indice['alerta']): ?><li>Sinal de alerta: <strong>equipe avisada, aguardando contato</strong></li><?php endif; ?>
       <?php if ($g_indice['pediu_retorno']): ?><li>Pedido de ligação da equipe: <strong>aguardando</strong></li><?php endif; ?>
     </ul>
     <div class="wpp-sistema-acoes">
