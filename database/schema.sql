@@ -305,14 +305,14 @@ INSERT INTO usuarios (id, nome, nome_social, email, senha_hash, perfil, unidade_
 
 -- Mais duas aldeias no DSEI, cada uma com o seu Agente Indígena de Saúde (AIS) e uma pessoa gestante (fictícias)
 INSERT INTO usuarios (id, nome, nome_social, email, senha_hash, perfil, unidade_id, microarea) VALUES
-(31, 'Raoni Batista',  NULL, 'ais2@demo.com',     @h, 'agente',   3, 'ALD-02'),
-(32, 'Iracema Lopes',  NULL, 'ais3@demo.com',     @h, 'agente',   3, 'ALD-03'),
-(29, 'Moema Silva',    NULL, 'moema@demo.com',    @h, 'gestante', NULL, NULL),
+(31, 'Kaique Batista',  NULL, 'ais2@demo.com',     @h, 'agente',   3, 'ALD-02'),
+(32, 'Potira Lopes',  NULL, 'ais3@demo.com',     @h, 'agente',   3, 'ALD-03'),
+(29, 'Anahí Silva',    NULL, 'anahi@demo.com',    @h, 'gestante', NULL, NULL),
 (30, 'Jaciara Santos', NULL, 'jaciara@demo.com',  @h, 'gestante', NULL, NULL);
 
 INSERT INTO gestantes
 (id, usuario_id, unidade_id, telefone, endereco, bairro, microarea, data_nascimento, dum, data_primeira_consulta, raca_cor, escolaridade, identidade_genero, sinal_apoio_social) VALUES
--- Moema: 30 semanas, faltou à última consulta; o barco da aldeia não saiu
+-- Anahí: 30 semanas, faltou à última consulta; o barco da aldeia não saiu
 (16, 29, 3, NULL, 'Aldeia Exemplo 2', 'Território Exemplo', 'ALD-02', DATE_SUB(CURDATE(), INTERVAL 26 YEAR), DATE_SUB(CURDATE(), INTERVAL 30 WEEK), DATE_SUB(CURDATE(), INTERVAL 20 WEEK), 'indigena', 'fundamental', NULL, 'bvg'),
 -- Jaciara: 18 anos, 12 semanas, começou no prazo, ainda não confirmou a próxima consulta
 (17, 30, 3, NULL, 'Aldeia Exemplo 3', 'Território Exemplo', 'ALD-03', DATE_SUB(CURDATE(), INTERVAL 18 YEAR), DATE_SUB(CURDATE(), INTERVAL 12 WEEK), DATE_SUB(CURDATE(), INTERVAL 3 WEEK),  'indigena', 'medio',       NULL, 'nenhum');
