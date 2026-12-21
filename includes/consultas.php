@@ -9,7 +9,22 @@ const MOTIVOS = [
     'outros'     => 'Outro motivo',
 ];
 
-const LIMITE_REAGENDAMENTOS = 2;   // no 3º, o caso vai para revisão humana da equipe
+const LIMITE_REAGENDAMENTOS = 2;
+
+// O que levar na consulta do pré-natal (lembrete do dia, WhatsApp e telas da pessoa gestante)
+const O_QUE_LEVAR = [
+    'Caderneta da Gestante (a impressa ou a do app Meu SUS Digital)',
+    'Cartão do SUS ou CPF',
+    'Documento com foto',
+    'Resultados de exames, se tiver',
+];
+const O_QUE_LEVAR_TEXTO = 'a Caderneta da Gestante (a impressa ou a do app Meu SUS Digital), o Cartão do SUS ou CPF, um documento com foto e os resultados de exames, se tiver';
+
+function card_o_que_levar(bool $hoje = false): string {
+    $h = '<div class="cartao o-que-levar"><h2 style="margin-top:0">' . ($hoje ? 'Sua consulta é hoje. Não esqueça de levar' : 'O que levar na consulta') . '</h2><ul>';
+    foreach (O_QUE_LEVAR as $item) $h .= '<li>' . e($item) . '</li>';
+    return $h . '</ul><p class="rotulo">A Caderneta da Gestante é onde a equipe anota consultas, exames e vacinas da gestação. Você recebe a impressa na primeira consulta e também pode ver a versão digital no app Meu SUS Digital.</p></div>';
+}   // no 3º, o caso vai para revisão humana da equipe
 
 // Próxima consulta marcada (agendada ou confirmada, no futuro)
 function proxima_consulta(PDO $pdo, int $gestante_id): ?array {
@@ -47,7 +62,7 @@ function falta_sem_remarcar(PDO $pdo, int $gestante_id): ?array {
     return $st->fetch() ?: null;
 }
 
-// Horários livres na unidade (protótipo: dias úteis, 8h–10h e 14h–15h, nas próximas 3 semanas)
+// Horários livres na unidade (protótipo: dias úteis, das 8h às 10h e das 14h às 15h, nas próximas 3 semanas)
 function horarios_livres(PDO $pdo, int $unidade_id, int $quantos = 8): array {
     $st = $pdo->prepare(
         "SELECT c.data_hora FROM consultas c JOIN gestantes g ON g.id = c.gestante_id
@@ -79,44 +94,57 @@ function dia_semana(string $data): string {
 
 // Card de apoio conforme o motivo informado. $indigena = unidade do tipo DSEI.
 // Conteúdo dos apoios por motivo (serve para o site e para o WhatsApp)
-function apoio_itens(string $motivo, bool $indigena): ?array {
+function apoio_itens(string $motivo, bool $indigena, array $un = []): ?array {
+    $tel = !empty($un['telefone']) ? $un['telefone'] : null;
+    $ligue = $tel ? "ligue para a sua unidade: $tel" : 'fale com a sua unidade';
     switch ($motivo) {
         case 'transporte':
             if ($indigena) {
-                return ['🚌 Apoios para chegar à sua consulta', [
-                    'Fale com a equipe do seu Polo Base ou com o(a) Agente Indígena de Saúde (AIS). O Distrito Sanitário Especial Indígena (DSEI) organiza o transporte para o atendimento.',
-                    'Se precisar ir para a cidade, a CASAI (Casa de Saúde Indígena) oferece apoio e hospedagem durante o atendimento.',
+                return ['🛶 Ajuda para chegar à consulta', [
+                    'O transporte da aldeia até o atendimento é organizado pelo DSEI (Distrito Sanitário Especial Indígena). Avise o(a) Agente Indígena de Saúde (AIS) da sua aldeia com antecedência.',
+                    'Se você precisar ficar na cidade, a CASAI (Casa de Apoio à Saúde Indígena) oferece hospedagem, alimentação e apoio durante o atendimento.',
+                    'Para combinar, ' . ($tel ? "ligue para o Polo Base: $tel." : 'fale com o Polo Base.'),
                 ]];
             }
-            return ['🚌 Apoios para chegar à sua consulta', [
-                'Pergunte na sua unidade se o seu município tem transporte sanitário para consultas do pré-natal.',
-                'Se o atendimento for em outra cidade, o TFD (Tratamento Fora de Domicílio) pode ajudar com o transporte. Peça informações na sua unidade.',
-                'O(a) agente comunitário(a) de saúde da sua área pode ajudar a encontrar uma solução.',
+            return ['🚌 Ajuda para chegar à consulta', [
+                'Você sabia? Muitas cidades têm transporte sanitário: carro ou van do SUS que leva pacientes, sem custo, a consultas e exames agendados. Cada município organiza o seu.',
+                'Se o atendimento for em outra cidade (em geral a mais de 50 km), existe o TFD (Tratamento Fora de Domicílio): o SUS pode pagar a passagem e uma ajuda para alimentação e hospedagem, para você e um acompanhante. É preciso pedido médico e autorização da Secretaria de Saúde.',
+                'Para saber se você tem direito e se cadastrar, ' . $ligue . '. O(a) agente comunitário(a) de saúde também pode ajudar.',
             ]];
         case 'trabalho':
-            return ['💼 Seu direito no trabalho', [
-                'Quem tem carteira assinada pode sair do trabalho para pelo menos 6 consultas e exames do pré-natal, sem desconto no salário (CLT, art. 392). Peça a declaração de comparecimento na unidade.',
-                'Se preferir, escolha um horário no começo da manhã ou no fim da tarde.',
+            return ['💼 Seus direitos no trabalho', [
+                'Com carteira assinada, você pode sair do trabalho para pelo menos 6 consultas e exames do pré-natal, sem desconto no salário (CLT, art. 392). Peça na unidade a declaração de comparecimento.',
+                'Você também não pode ser demitida sem justa causa desde a confirmação da gravidez até 5 meses depois do parto.',
+                'É MEI, autônoma ou está sem emprego? Você pode ter direito ao salário-maternidade pelo INSS: peça pelo aplicativo Meu INSS ou pelo telefone 135.',
+                !empty($un['horario']) ? 'Horário da sua unidade: ' . $un['horario'] . '. Escolha o que for melhor para você.' : 'Escolha o horário que for melhor para você.',
             ]];
         case 'filhos':
-            return ['👶 Sobre os seus filhos', [
-                'Pergunte na sua unidade se você pode levar a criança à consulta.',
-                'O(a) agente comunitário(a) de saúde pode ajudar a pensar em uma solução.',
+            return ['👶 Com quem deixar as crianças', [
+                'Pergunte se você pode levar a criança junto na consulta: ' . $ligue . '.',
+                'Se a criança vai à creche ou à escola, escolha um horário em que ela esteja lá.',
+                'O(a) agente comunitário(a) de saúde pode ajudar a pensar em outra solução.',
+            ]];
+        case 'horario':
+            return ['🕗 Um horário que caiba na sua rotina', [
+                !empty($un['horario']) ? 'A sua unidade atende ' . mb_strtolower($un['horario']) . '.' : 'Veja abaixo os horários livres da sua unidade.',
+                'Escolha o dia e o horário que forem melhores para você. Se nenhum servir, ' . $ligue . '.',
             ]];
     }
     return null;
 }
 
-function card_apoio(string $motivo, bool $indigena): string {
-    $a = apoio_itens($motivo, $indigena);
+// $formal = true nas telas da equipe (sem emoji no título)
+function card_apoio(string $motivo, bool $indigena, bool $formal = false, array $un = []): string {
+    $a = apoio_itens($motivo, $indigena, $un);
     if (!$a) return '';
-    $html = '<div class="cartao apoio"><h2 style="margin-top:0">' . e($a[0]) . '</h2><ul>';
+    $titulo = $formal ? preg_replace('/^\S+\s+/u', '', $a[0]) : $a[0];
+    $html = '<div class="cartao apoio"><h2 style="margin-top:0">' . e($titulo) . '</h2><ul>';
     foreach ($a[1] as $i) { $html .= '<li>' . e($i) . '</li>'; }
     return $html . '</ul></div>';
 }
 
-function apoio_texto(string $motivo, bool $indigena): string {
-    $a = apoio_itens($motivo, $indigena);
+function apoio_texto(string $motivo, bool $indigena, array $un = []): string {
+    $a = apoio_itens($motivo, $indigena, $un);
     if (!$a) return '';
     return '*' . $a[0] . "*\n" . implode("\n", array_map(fn($i) => '• ' . $i, $a[1]));
 }
@@ -125,7 +153,7 @@ function apoio_texto(string $motivo, bool $indigena): string {
 function reagendar_consulta(PDO $pdo, array $consulta, string $motivo, string $horario): ?string {
     if (!isset(MOTIVOS[$motivo])) return 'Motivo inválido.';
     if (vezes_reagendada($pdo, (int) $consulta['gestante_id'], (int) $consulta['numero']) >= LIMITE_REAGENDAMENTOS) {
-        return 'Esta consulta já foi reagendada ' . LIMITE_REAGENDAMENTOS . ' vezes. A sua equipe vai entrar em contato para combinar o melhor horário.';
+        return 'Esta consulta já foi reagendada ' . LIMITE_REAGENDAMENTOS . ' vezes. Para combinar um novo horário, fale diretamente com a sua unidade.';
     }
     $pdo->beginTransaction();
     $pdo->prepare("UPDATE consultas SET status = 'reagendada', motivo_reagendamento = ? WHERE id = ?")->execute([$motivo, $consulta['id']]);
@@ -147,4 +175,36 @@ function marcar_consulta(PDO $pdo, int $gestante_id, ?string $motivo, string $ho
         ->execute([$gestante_id, numero_proxima($pdo, $gestante_id), $horario]);
     $pdo->commit();
     return null;
+}
+
+
+// ---------------------------------------------------------------------------
+// Contato da unidade (aparece no site, no e-mail e no WhatsApp)
+// ---------------------------------------------------------------------------
+function unidade_contato(PDO $pdo, int $unidade_id): array {
+    $st = $pdo->prepare('SELECT * FROM unidades WHERE id = ?');
+    $st->execute([$unidade_id]);
+    return $st->fetch() ?: [];
+}
+
+// Para o WhatsApp
+function contato_unidade_texto(array $un): string {
+    $t = '*' . $un['nome'] . "*\n";
+    if (!empty($un['telefone'])) $t .= '📞 Telefone: ' . $un['telefone'] . "\n";
+    if (!empty($un['whatsapp'])) $t .= '💬 WhatsApp: ' . $un['whatsapp'] . "\n";
+    if (!empty($un['horario']))  $t .= '🕗 ' . $un['horario'] . "\n";
+    if (!empty($un['endereco'])) $t .= '📍 ' . $un['endereco'] . "\n";
+    return rtrim($t);
+}
+
+// Para o site
+function card_contato_unidade(array $un): string {
+    if (!$un) return '';
+    $h = '<div class="cartao contato-unidade"><h2 style="margin-top:0">Contato da sua unidade</h2>';
+    $h .= '<p><strong>' . e($un['nome']) . '</strong></p>';
+    if (!empty($un['telefone'])) $h .= '<p>Telefone: <a href="tel:' . e(preg_replace('/\D/', '', $un['telefone'])) . '">' . e($un['telefone']) . '</a></p>';
+    if (!empty($un['whatsapp'])) $h .= '<p>WhatsApp: ' . e($un['whatsapp']) . '</p>';
+    if (!empty($un['horario']))  $h .= '<p class="rotulo">' . e($un['horario']) . '</p>';
+    if (!empty($un['endereco'])) $h .= '<p class="rotulo">' . e($un['endereco']) . '</p>';
+    return $h . '</div>';
 }

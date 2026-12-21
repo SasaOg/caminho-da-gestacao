@@ -1,5 +1,5 @@
 <?php
-// WhatsApp — "porta de saída" das mensagens + bot de confirmação e reagendamento.
+// WhatsApp: "porta de saída" das mensagens e bot de confirmação, reagendamento e contato da unidade.
 //
 // No protótipo, as mensagens vão para o SIMULADOR (demo/whatsapp.php), que imita o WhatsApp
 // usando só recursos que a API oficial (WhatsApp Business Platform / Cloud API) oferece:
@@ -30,16 +30,17 @@ function porta_de_saida(PDO $pdo, string $chat, string $texto, ?int $consulta_id
     return 'simulado';
 }
 
-// Botões padrão
+// Botões padrão (a API oficial aceita até 3 botões de resposta rápida por mensagem)
+const BOTAO_CONTATO = ['id' => 'contato', 'titulo' => '📞 Contato da unidade'];
 function botoes_lembrete(string $tipo): array {
-    if ($tipo === 'd0') return [['id' => 'confirmar', 'titulo' => '👍 Estou indo'], ['id' => 'reagendar', 'titulo' => '📅 Não vou conseguir']];
-    return [['id' => 'confirmar', 'titulo' => '✅ Vou comparecer'], ['id' => 'reagendar', 'titulo' => '📅 Preciso reagendar']];
+    if ($tipo === 'falta') return [['id' => 'marcar', 'titulo' => '📅 Marcar nova consulta'], BOTAO_CONTATO];
+    if ($tipo === 'd0') return [['id' => 'confirmar', 'titulo' => '👍 Estou indo'], ['id' => 'reagendar', 'titulo' => '📅 Não vou conseguir'], BOTAO_CONTATO];
+    return [['id' => 'confirmar', 'titulo' => '✅ Vou comparecer'], ['id' => 'reagendar', 'titulo' => '📅 Preciso reagendar'], BOTAO_CONTATO];
 }
 
 // Texto do lembrete no formato WhatsApp (sem HTML)
 function texto_whatsapp(array $m): string {
-    $linhas = str_replace(' Confirme com um toque:', '', $m['linhas']);
-    return implode("\n", $linhas);
+    return $m['whatsapp'];
 }
 
 // Chamado pela régua de lembretes (Cron). Devolve [status, destino] ou null (sem telefone: quem acompanha é a equipe do território).
@@ -66,28 +67,25 @@ function gestante_para_bot(PDO $pdo, int $gestante_id): ?array {
 // "Receber lembrete" na demonstração: manda a mensagem que a régua mandaria agora (ou a de busca ativa, se faltou)
 function bot_enviar_lembrete(PDO $pdo, array $g): void {
     $chat = chat_de((int) $g['id']);
-    $nome = $g['nome_social'] ?: explode(' ', $g['nome'])[0];
+    $nome = primeiro_nome($g['nome'], $g['nome_social']);
     $proxima = proxima_consulta($pdo, (int) $g['id']);
     if ($proxima) {
         $dias = (int) (new DateTime('today'))->diff(new DateTime(substr($proxima['data_hora'], 0, 10)))->format('%a');
         $tipo = $dias === 0 ? 'd0' : ($dias <= 3 ? 'd3' : 'd7');
         if ($proxima['status'] === 'confirmada' && $tipo !== 'd0') $tipo = 'd7';
-        $c = $proxima + ['consulta_id' => $proxima['id'], 'nome' => $g['nome'], 'nome_social' => $g['nome_social'], 'unidade_nome' => $g['unidade_nome']];
+        $c = $proxima + ['consulta_id' => $proxima['id'], 'nome' => $g['nome'], 'nome_social' => $g['nome_social'], 'unidade_id' => $g['unidade_id']];
         $m = texto_lembrete($pdo, $tipo, $c);
         porta_de_saida($pdo, $chat, texto_whatsapp($m), (int) $proxima['id'], botoes_lembrete($tipo));
         return;
     }
     $falta = falta_sem_remarcar($pdo, (int) $g['id']);
     if ($falta) {
-        porta_de_saida($pdo, $chat,
-            "Oi, $nome! 💛 Sentimos sua falta na consulta de " . data_br($falta['data_hora'], true) . ".\n"
-            . "Está tudo bem? O pré-natal é importante para você e para o bebê. Vamos marcar de novo?",
-            (int) $falta['id'],
-            [['id' => 'marcar', 'titulo' => '📅 Marcar nova consulta'], ['id' => 'equipe', 'titulo' => '📞 Falar com a equipe']]);
+        $m = texto_falta($pdo, ['data_hora' => $falta['data_hora'], 'nome' => $g['nome'], 'nome_social' => $g['nome_social'], 'unidade_id' => $g['unidade_id']]);
+        porta_de_saida($pdo, $chat, texto_whatsapp($m), (int) $falta['id'], botoes_lembrete('falta'));
         return;
     }
     porta_de_saida($pdo, $chat, "Oi, $nome! Você ainda não tem a próxima consulta marcada. Vamos marcar?", null,
-        [['id' => 'marcar', 'titulo' => '📅 Marcar consulta'], ['id' => 'equipe', 'titulo' => '📞 Falar com a equipe']]);
+        [['id' => 'marcar', 'titulo' => '📅 Marcar consulta'], BOTAO_CONTATO]);
 }
 
 function bot_botao(PDO $pdo, array $g, string $id): void {
@@ -98,20 +96,35 @@ function bot_botao(PDO $pdo, array $g, string $id): void {
             if (!$proxima) { bot_enviar_lembrete($pdo, $g); return; }
             $pdo->prepare("UPDATE consultas SET status = 'confirmada' WHERE id = ? AND status = 'agendada'")->execute([$proxima['id']]);
             registrar_acesso($pdo, (int) $g['usuario_id'], (int) $g['id'], 'confirmou consulta pelo WhatsApp');
-            porta_de_saida($pdo, $chat, "Presença confirmada ✅\nTe esperamos em *" . data_br($proxima['data_hora'], true) . "*, em {$g['unidade_nome']}.\n\nLeve a sua Caderneta da Gestante e um documento. 💛");
+            porta_de_saida($pdo, $chat, "Presença confirmada ✅\nTe esperamos em *" . data_br($proxima['data_hora'], true) . "*, em {$g['unidade_nome']}.\n\nNo dia, leve:\n• " . implode("\n• ", O_QUE_LEVAR) . "\n💛");
             return;
         case 'reagendar':
         case 'marcar':
             if ($proxima && vezes_reagendada($pdo, (int) $g['id'], (int) $proxima['numero']) >= LIMITE_REAGENDAMENTOS) {
-                porta_de_saida($pdo, $chat, 'Esta consulta já foi reagendada ' . LIMITE_REAGENDAMENTOS . ' vezes. A sua equipe de saúde vai entrar em contato para combinar o melhor horário com você. 💛');
+                porta_de_saida($pdo, $chat, 'Esta consulta já foi reagendada ' . LIMITE_REAGENDAMENTOS . " vezes. Para combinar um novo horário, fale direto com a sua unidade:\n\n"
+                    . contato_unidade_texto(unidade_contato($pdo, (int) $g['unidade_id'])), null,
+                    [['id' => 'retorno', 'titulo' => '📲 Quero que me liguem']]);
                 return;
             }
             porta_de_saida($pdo, $chat, "Tudo bem! Toque no botão abaixo para escolher um novo horário.\nÉ rapidinho e você não precisa sair do WhatsApp.", null,
                 [['id' => 'flow', 'titulo' => '📅 Escolher novo horário', 'flow' => true]]);
             return;
-        case 'equipe':
-            registrar_acesso($pdo, (int) $g['usuario_id'], (int) $g['id'], 'pediu contato da equipe pelo WhatsApp');
-            porta_de_saida($pdo, $chat, "Combinado! A sua equipe de saúde vai entrar em contato com você. 💛\n\nEm caso de emergência, ligue *192* (SAMU).");
+        case 'contato':
+        case 'equipe':      // nome antigo do botão
+            porta_de_saida($pdo, $chat, "Estes são os contatos da sua unidade:\n\n" . contato_unidade_texto(unidade_contato($pdo, (int) $g['unidade_id']))
+                . "\n\nSe preferir, a equipe pode ligar para você.\nEm emergência, ligue *192* (SAMU).", null,
+                [['id' => 'retorno', 'titulo' => '📲 Quero que me liguem']]);
+            return;
+        case 'retorno':
+            $ja = $pdo->prepare('SELECT 1 FROM pedidos_retorno WHERE gestante_id = ? AND atendido = FALSE');
+            $ja->execute([$g['id']]);
+            if (!$ja->fetchColumn()) {
+                $pdo->prepare("INSERT INTO pedidos_retorno (gestante_id, canal) VALUES (?, 'whatsapp')")->execute([$g['id']]);
+            }
+            registrar_acesso($pdo, (int) $g['usuario_id'], (int) $g['id'], 'pediu retorno da equipe pelo WhatsApp');
+            $un = unidade_contato($pdo, (int) $g['unidade_id']);
+            porta_de_saida($pdo, $chat, "Pedido registrado ✅\nA equipe da {$un['nome']} vai ligar para o seu número cadastrado, no horário de atendimento.\n\n"
+                . (!empty($un['telefone']) ? "Se quiser, você também pode ligar: *{$un['telefone']}*." : ''));
             return;
     }
 }
@@ -124,8 +137,10 @@ function bot_texto(PDO $pdo, array $g, string $texto): void {
         bot_botao($pdo, $g, proxima_consulta($pdo, (int) $g['id']) ? 'reagendar' : 'marcar');
         return;
     }
+    if (in_array($t, ['3', 'contato', 'telefone', 'ligar', 'endereço', 'endereco'], true)) { bot_botao($pdo, $g, 'contato'); return; }
     porta_de_saida($pdo, chat_de((int) $g['id']),
-        "Sou o assistente do *Caminho da Gestação* 🌱\nPosso confirmar ou reagendar a sua consulta. Toque em um botão ou responda *1* para confirmar e *2* para reagendar.\n\nPara dúvidas de saúde, fale com a sua equipe. Em emergência, ligue *192*.");
+        "Sou o assistente do *Caminho da Gestação*.\nPosso confirmar ou reagendar a sua consulta e passar o contato da sua unidade.\n\nResponda *1* para confirmar, *2* para reagendar ou *3* para ver o contato da unidade.\n\nPara dúvidas de saúde, fale com a sua equipe. Em emergência, ligue *192*.", null,
+        [BOTAO_CONTATO]);
 }
 
 // Resposta da tela do Flow (motivo + novo horário)

@@ -1,8 +1,8 @@
 <?php
-// Régua de lembretes — a mesma para todos os canais (e-mail agora; WhatsApp na Etapa 7)
+// Régua de lembretes, a mesma para todos os canais (e-mail e WhatsApp)
 //   7 dias antes: pede confirmação (só se ainda não confirmou)
 //   3 dias antes: só para quem ainda não confirmou
-//   No dia:       "Oi, [nome]! Hoje você tem consulta às [hora] em [unidade]."
+//   No dia:       lembrete com horário e local
 require_once __DIR__ . '/app.php';
 require_once __DIR__ . '/consultas.php';
 require_once __DIR__ . '/whatsapp.php';
@@ -10,75 +10,137 @@ require_once __DIR__ . '/whatsapp.php';
 const CANAIS_ATIVOS = ['email', 'whatsapp'];
 const HORA_LEMBRETE_DO_DIA = 7;             // o lembrete do dia sai a partir das 7h
 
-const NOMES_TIPO = ['d7' => '7 dias antes', 'd3' => '3 dias antes', 'd0' => 'No dia'];
+const NOMES_TIPO = ['d7' => '7 dias antes', 'd3' => '3 dias antes', 'd0' => 'No dia', 'falta' => 'Após falta'];
+const DIAS_AVISO_FALTA = 10;                // mensagem de "sentimos sua falta" para faltas dos últimos 10 dias
+const NOMES_CANAL = ['email' => 'E-mail', 'whatsapp' => 'WhatsApp', 'sms_simulado' => 'SMS'];
 
-// Texto da mensagem. Serve para e-mail e WhatsApp (só muda a formatação).
+// Conteúdo do lembrete. $l precisa de: consulta_id, numero, data_hora, nome, nome_social, unidade_id.
+// Devolve as partes do e-mail e o texto do WhatsApp.
 function texto_lembrete(PDO $pdo, string $tipo, array $l): array {
-    $nome = $l['nome_social'] ?: explode(' ', $l['nome'])[0];
+    $nome = primeiro_nome($l['nome'], $l['nome_social']);
+    $un = unidade_contato($pdo, (int) $l['unidade_id']);
     $quando = new DateTime($l['data_hora']);
     $dia = dia_semana($l['data_hora']) . ', ' . $quando->format('d/m');
     $hora = $quando->format('H\hi');
-    $onde = $l['unidade_nome'];
-    $confirmar = link_confirmar($pdo, (int) $l['consulta_id']);
-    $reagendar = APP_URL . '/login.php';
+    $onde = $un['nome'] ?? '';
+    $faltam = (int) (new DateTime('today'))->diff(new DateTime($quando->format('Y-m-d')))->format('%r%a');
+    $em_quanto = $faltam === 1 ? 'amanhã' : "daqui a $faltam dias";
 
+    $m = [
+        'nome'      => $nome,
+        'unidade'   => $un,
+        'detalhes'  => ['Data' => ucfirst($dia) . '/' . $quando->format('Y'), 'Horário' => $hora, 'Local' => $onde . (!empty($un['endereco']) ? ' · ' . $un['endereco'] : '')],
+        'botao'     => ['Confirmar presença', link_confirmar($pdo, (int) $l['consulta_id'])],
+        'reagendar' => APP_URL . '/login.php',
+    ];
     switch ($tipo) {
         case 'd7':
-            return [
-                'assunto' => "Sua consulta do pré-natal é $dia",
-                'linhas'  => [
-                    "Oi, $nome!",
-                    "A sua {$l['numero']}ª consulta do pré-natal está marcada para $dia, às $hora, em $onde.",
-                    "Você vai? Confirme com um toque:",
-                ],
-                'botao'   => ['Vou comparecer', $confirmar],
-                'rodape'  => "Se precisar mudar o dia, reagende aqui: $reagendar",
-            ];
+            $m['assunto']   = "Sua consulta do pré-natal: $dia, às $hora";
+            $m['intro']     = "A sua {$l['numero']}ª consulta do pré-natal está marcada. Você vai? Confirme a sua presença com um toque.";
+            $m['link_txt']  = ['Precisa mudar o dia?', 'Reagende pelo site'];
+            $m['whatsapp']  = "Oi, $nome!\nA sua {$l['numero']}ª consulta do pré-natal está marcada para *$dia, às $hora*, em $onde.\n\nVocê vai?";
+            break;
         case 'd3':
-            return [
-                'assunto' => "Falta pouco: consulta $dia",
-                'linhas'  => [
-                    "Oi, $nome!",
-                    "A sua consulta é daqui a 3 dias: $dia, às $hora, em $onde.",
-                    "Ainda não recebemos a sua confirmação. Você consegue ir?",
-                ],
-                'botao'   => ['Vou comparecer', $confirmar],
-                'rodape'  => "Se não puder, reagende aqui: $reagendar. Se for difícil chegar até a unidade, também mostramos apoios que podem ajudar.",
-            ];
+            $m['assunto']   = "Falta pouco: consulta $em_quanto, às $hora";
+            $m['intro']     = "A sua consulta do pré-natal é $em_quanto e ainda não recebemos a sua confirmação. Você consegue ir?";
+            $m['link_txt']  = ['Não vai conseguir?', 'Escolha outro horário pelo site'];
+            $m['whatsapp']  = "Oi, $nome!\nA sua consulta do pré-natal é $em_quanto: *$dia, às $hora*, em $onde.\n\nAinda não recebemos a sua confirmação. Você consegue ir?";
+            break;
         default: // d0
-            return [
-                'assunto' => "Hoje tem consulta às $hora",
-                'linhas'  => [
-                    "Oi, $nome! Hoje você tem consulta às $hora em $onde.",
-                    "Leve a sua Caderneta da Gestante e um documento.",
-                ],
-                'botao'   => null,
-                'rodape'  => "Se não puder ir, avise a sua unidade ou reagende aqui: $reagendar",
-            ];
+            $m['assunto']   = "Hoje tem consulta do pré-natal às $hora";
+            $m['intro']     = 'Hoje é dia da sua consulta do pré-natal. Não esqueça de levar: ' . O_QUE_LEVAR_TEXTO . '.';
+            $m['botao']     = null;
+            $m['link_txt']  = ['Não vai conseguir ir?', 'Avise e reagende pelo site'];
+            $m['whatsapp']  = "Oi, $nome! Hoje você tem consulta do pré-natal às *$hora*, em $onde.\n\nNão esqueça de levar:\n• " . implode("\n• ", O_QUE_LEVAR);
     }
+    return $m;
 }
 
+// Mensagem depois de uma falta, convidando a marcar de novo. $l: consulta_id, data_hora, nome, nome_social, unidade_id.
+function texto_falta(PDO $pdo, array $l): array {
+    $nome = primeiro_nome($l['nome'], $l['nome_social']);
+    $un = unidade_contato($pdo, (int) $l['unidade_id']);
+    $quando = (new DateTime($l['data_hora']))->format('d/m/Y \à\s H\hi');   // sem data_br(): a Cron não carrega auth.php
+    return [
+        'nome'      => $nome,
+        'unidade'   => $un,
+        'assunto'   => 'Sentimos sua falta na consulta do pré-natal',
+        'intro'     => 'Você não pôde ir à sua última consulta do pré-natal. Está tudo bem? Acompanhar a gestação é importante para você e para o bebê. Vamos marcar de novo?',
+        'detalhes'  => ['Consulta' => $quando, 'Local' => $un['nome'] ?? ''],
+        'botao'     => ['Marcar nova consulta', APP_URL . '/login.php'],
+        'reagendar' => APP_URL . '/login.php',
+        'link_txt'  => null,
+        'whatsapp'  => "Oi, $nome! Sentimos sua falta na consulta de *$quando*.\nEstá tudo bem? O pré-natal é importante para você e para o bebê. Vamos marcar de novo?",
+    ];
+}
+
+// E-mail no formato dos e-mails de relacionamento: centralizado, 600px, tabelas e estilos em linha
+// (é o que funciona no Gmail, Outlook e celulares).
 function email_html(array $m): string {
-    $h = '<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#3a2c2c">';
-    $h .= '<p style="color:#8f3f5d;font-weight:bold">🌱 ' . APP_NOME . '</p>';
-    foreach ($m['linhas'] as $l) { $h .= '<p style="font-size:16px">' . htmlspecialchars($l) . '</p>'; }
-    if ($m['botao']) {
-        $h .= '<p><a href="' . htmlspecialchars($m['botao'][1]) . '" style="background:#b5577a;color:#fff;padding:12px 22px;'
-            . 'border-radius:10px;text-decoration:none;font-weight:bold;display:inline-block">' . htmlspecialchars($m['botao'][0]) . '</a></p>';
+    $x = fn($t) => htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8');
+    $un = $m['unidade'] ?? [];
+    $azul = '#1f5fa6'; $escuro = '#123e6e';
+
+    $detalhes = '';
+    foreach ($m['detalhes'] as $rotulo => $valor) {
+        $detalhes .= '<tr><td style="padding:8px 0;font-size:14px;color:#5a6b7d;width:90px;vertical-align:top">' . $x($rotulo) . '</td>'
+                   . '<td style="padding:8px 0;font-size:16px;color:#1c2b3a;font-weight:bold">' . $x($valor) . '</td></tr>';
     }
-    $h .= '<p style="font-size:14px;color:#8a7676">' . htmlspecialchars($m['rodape']) . '</p>';
-    $h .= '<hr style="border:0;border-top:1px solid #eadfd8"><p style="font-size:12px;color:#8a7676">'
-        . 'Mensagem automática de um protótipo com dados fictícios (Hackathon Tech Girls). '
-        . 'Não substitui o acompanhamento da equipe de saúde.</p></div>';
-    return $h;
+    $botao = '';
+    if ($m['botao']) {
+        $botao = '<tr><td align="center" style="padding:8px 40px 6px">'
+               . '<a href="' . $x($m['botao'][1]) . '" style="display:inline-block;background:' . $azul . ';color:#ffffff;font-size:18px;'
+               . 'font-weight:bold;text-decoration:none;padding:16px 44px;border-radius:10px">' . $x($m['botao'][0]) . '</a></td></tr>';
+    }
+    $contato = [];
+    if (!empty($un['telefone'])) $contato[] = 'pelo telefone <a href="tel:' . preg_replace('/\D/', '', $un['telefone']) . '" style="color:' . $azul . ';font-weight:bold">' . $x($un['telefone']) . '</a>';
+    if (!empty($un['whatsapp'])) $contato[] = 'pelo WhatsApp <strong>' . $x($un['whatsapp']) . '</strong>';
+
+    return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
+     . '<body style="margin:0;padding:0;background:#eef2f7">'
+     . '<div style="display:none;max-height:0;overflow:hidden">' . $x($m['intro']) . '</div>'
+     . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f7"><tr><td align="center" style="padding:28px 12px">'
+     . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1c2b3a">'
+     // Cabeçalho
+     . '<tr><td align="center" style="background:' . $escuro . ';padding:30px 24px">'
+     . '<div style="font-size:28px;font-weight:bold;color:#ffffff;letter-spacing:.3px">Caminho da Gestação</div>'
+     . '<div style="font-size:15px;color:#c9dbf1;margin-top:6px">Acompanhamento do pré-natal</div></td></tr>'
+     // Mensagem
+     . '<tr><td style="padding:34px 40px 6px">'
+     . '<h1 style="font-size:24px;line-height:1.3;margin:0 0 12px;color:' . $escuro . '">Oi, ' . $x($m['nome']) . '!</h1>'
+     . '<p style="font-size:17px;line-height:1.6;margin:0 0 22px">' . $x($m['intro']) . '</p>'
+     . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e8f0fa;border-radius:10px">'
+     . '<tr><td style="padding:14px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $detalhes . '</table></td></tr></table>'
+     . '</td></tr>'
+     . '<tr><td style="height:22px"></td></tr>'
+     . $botao
+     . (!empty($m['link_txt']) ? '<tr><td align="center" style="padding:14px 40px 30px;font-size:15px;color:#5a6b7d">' . $x($m['link_txt'][0])
+        . ' <a href="' . $x($m['reagendar']) . '" style="color:' . $azul . ';font-weight:bold">' . $x($m['link_txt'][1]) . '</a></td></tr>'
+        : '<tr><td style="height:26px"></td></tr>')
+     // Contato da unidade
+     . ($un ? '<tr><td style="padding:22px 40px;background:#f6f8fb;border-top:1px solid #e3e9f0;font-size:15px;line-height:1.6;color:#34495e">'
+        . '<strong style="color:' . $escuro . '">Precisa de outras informações?</strong><br>'
+        . 'Fale com a ' . $x($un['nome']) . ($contato ? ' ' . implode(' ou ', $contato) : '') . '.'
+        . (!empty($un['horario']) ? '<br><span style="color:#5a6b7d;font-size:14px">' . $x($un['horario']) . '</span>' : '')
+        . '</td></tr>' : '')
+     // Rodapé
+     . '<tr><td align="center" style="padding:20px 40px 26px;font-size:12px;line-height:1.6;color:#8a99a8">'
+     . 'Caminho da Gestação · Acompanhamento do pré-natal na Atenção Primária à Saúde<br>'
+     . 'Mensagem automática de um protótipo com dados fictícios (Hackathon Tech Girls).<br>'
+     . 'Não substitui o acompanhamento da equipe de saúde. Em emergência, ligue 192 (SAMU).</td></tr>'
+     . '</table></td></tr></table></body></html>';
 }
 
-// Envia um e-mail. Contas de teste (@demo.com) são desviadas para o e-mail da demonstração, se houver.
-function enviar_email(PDO $pdo, string $para, array $m, string $nome_pessoa): array {
+// Envia um e-mail. Contas de teste (@demo.com):
+//   - as personagens da apresentação (recebe_email_demo) vão para o e-mail da demonstração;
+//   - as demais ficam só registradas no histórico, sem envio.
+// Devolve [status, destino] ou null (ainda não dá para enviar: falta o e-mail da demonstração).
+function enviar_email(PDO $pdo, string $para, array $m, string $nome_pessoa, bool $recebe_demo = false): ?array {
     $assunto = $m['assunto'];
     if (substr($para, -9) === '@demo.com') {
+        if (!$recebe_demo) { return ['simulado', $para]; }
         $demo = config_ler($pdo, 'email_demo');
-        if (!$demo) { return ['simulado', $para]; }     // sem e-mail de demo: só registra
+        if (!$demo) { return null; }
         $assunto = "[Demo · $nome_pessoa] " . $assunto;
         $para = $demo;
     }
@@ -145,11 +207,11 @@ function tipo_devido(array $c, DateTime $agora): ?string {
     return null;
 }
 
-// Percorre as consultas e envia o que estiver devido. $agora pode ser uma data simulada (demo).
+// Percorre as consultas e envia o que estiver devido. $agora pode ser uma data simulada (demonstração).
 function processar_lembretes(PDO $pdo, DateTime $agora): array {
     $st = $pdo->prepare(
         "SELECT c.id AS consulta_id, c.numero, c.data_hora, c.status,
-                g.id AS gestante_id, us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, un.nome AS unidade_nome
+                g.id AS gestante_id, g.unidade_id, g.recebe_email_demo, us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, un.nome AS unidade_nome
          FROM consultas c
          JOIN gestantes g ON g.id = c.gestante_id
          JOIN usuarios us ON us.id = g.usuario_id
@@ -161,10 +223,8 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
     $agora_sql = $agora->format('Y-m-d H:i:s');
     $st->execute([$agora_sql, $agora_sql]);
 
-    // Só conta como "já enviado" o que saiu de verdade; simulados e falhas podem ser tentados de novo
-    // (no WhatsApp simulado, "simulado" também conta, para não repetir a mensagem a cada rodada da Cron)
-    $ja = $pdo->prepare("SELECT 1 FROM lembretes WHERE consulta_id = ? AND tipo = ? AND canal = ?
-                         AND (status = 'enviado' OR (canal = 'whatsapp' AND status = 'simulado'))");
+    // Conta como "já enviado" o que saiu ou foi registrado; só as falhas são tentadas de novo
+    $ja = $pdo->prepare("SELECT 1 FROM lembretes WHERE consulta_id = ? AND tipo = ? AND canal = ? AND status IN ('enviado','simulado')");
     $grava = $pdo->prepare(
         'INSERT INTO lembretes (consulta_id, tipo, canal, enviado_em, status, destino) VALUES (?, ?, ?, NOW(), ?, ?)
          ON DUPLICATE KEY UPDATE enviado_em = NOW(), status = VALUES(status), destino = VALUES(destino)'
@@ -176,17 +236,41 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
         $tipo = tipo_devido($c, $agora);
         if (!$tipo) continue;
         $m = texto_lembrete($pdo, $tipo, $c);
-        $nome = $c['nome_social'] ?: explode(' ', $c['nome'])[0];
+        $nome = primeiro_nome($c['nome'], $c['nome_social']);
 
         foreach (CANAIS_ATIVOS as $canal) {
             $ja->execute([$c['consulta_id'], $tipo, $canal]);
             if ($ja->fetchColumn()) continue;
             $r = $canal === 'email'
-                ? enviar_email($pdo, $c['email'], $m, $nome)
+                ? enviar_email($pdo, $c['email'], $m, $nome, (bool) $c['recebe_email_demo'])
                 : enviar_lembrete_whatsapp($pdo, $c['telefone'], $tipo, $m, $nome, (int) $c['consulta_id'], (int) $c['gestante_id']);
             if ($r === null) continue;
             $grava->execute([$c['consulta_id'], $tipo, $canal, $r[0], $r[1]]);
             $resumo[] = ['nome' => $nome, 'tipo' => $tipo, 'canal' => $canal, 'status' => $r[0]];
+        }
+    }
+    // Depois de uma falta (sem nova consulta marcada): convite para marcar de novo, uma vez por falta
+    $st = $pdo->prepare(
+        "SELECT c.id AS consulta_id, c.data_hora, g.id AS gestante_id, g.unidade_id, g.recebe_email_demo,
+                us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato
+         FROM consultas c JOIN gestantes g ON g.id = c.gestante_id JOIN usuarios us ON us.id = g.usuario_id
+         WHERE c.status = 'falta' AND c.data_hora <= ? AND c.data_hora >= ? - INTERVAL " . DIAS_AVISO_FALTA . " DAY
+           AND NOT EXISTS (SELECT 1 FROM consultas d WHERE d.gestante_id = c.gestante_id AND d.data_hora > c.data_hora
+                           AND d.status IN ('agendada','confirmada','realizada'))"
+    );
+    $st->execute([$agora_sql, $agora_sql]);
+    foreach ($st->fetchAll() as $c) {
+        if ((int) $c['aceita_contato'] === 0) continue;
+        $m = texto_falta($pdo, $c);
+        foreach (CANAIS_ATIVOS as $canal) {
+            $ja->execute([$c['consulta_id'], 'falta', $canal]);
+            if ($ja->fetchColumn()) continue;
+            $r = $canal === 'email'
+                ? enviar_email($pdo, $c['email'], $m, $m['nome'], (bool) $c['recebe_email_demo'])
+                : enviar_lembrete_whatsapp($pdo, $c['telefone'], 'falta', $m, $m['nome'], (int) $c['consulta_id'], (int) $c['gestante_id']);
+            if ($r === null) continue;
+            $grava->execute([$c['consulta_id'], 'falta', $canal, $r[0], $r[1]]);
+            $resumo[] = ['nome' => $m['nome'], 'tipo' => 'falta', 'canal' => $canal, 'status' => $r[0]];
         }
     }
     return $resumo;
