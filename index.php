@@ -58,7 +58,7 @@ require __DIR__ . '/includes/header.php';
 
 <section class="home-bloco home-duas">
   <div>
-    <h2>Experimente em 3 minutos</h2>
+    <h2>Experimente o teste em poucos minutos</h2>
     <ol class="roteiro">
       <li>Abra a <a href="demo/app.php">versão app</a>, escolha uma pessoa e reagende uma consulta informando um motivo.</li>
       <li>Entre como <strong>enfermagem</strong> e veja a pessoa no painel de busca ativa, com o índice explicado.</li>
