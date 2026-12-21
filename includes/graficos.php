@@ -1,17 +1,17 @@
 <?php
 // Gráficos simples em SVG, gerados no servidor (sem biblioteca externa).
-// Cores: um só tom de azul para quantidade; rampa sequencial azul para mapa e mapa de calor.
+// Cores: um só tom de roxo para quantidade; rampa sequencial roxa para mapa e mapa de calor.
 // Passar o mouse (ou tocar) em uma barra, célula ou estado mostra o valor (atributo data-dica).
 
-const RAMPA_AZUL = ['#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac', '#0e3d7e'];
+const RAMPA_ROXA = ['#ece3f7', '#d6c5ee', '#bba0e0', '#9d79cd', '#7f57b6', '#62409a', '#45287a'];
 
 function cor_sequencial(float $v, float $max): string {
-    if ($max <= 0 || $v <= 0) return '#eef2f6';
-    $i = (int) min(count(RAMPA_AZUL) - 1, floor(($v / $max) * (count(RAMPA_AZUL) - 1) + 0.0001));
-    return RAMPA_AZUL[$i];
+    if ($max <= 0 || $v <= 0) return '#f2eef7';
+    $i = (int) min(count(RAMPA_ROXA) - 1, floor(($v / $max) * (count(RAMPA_ROXA) - 1) + 0.0001));
+    return RAMPA_ROXA[$i];
 }
 function texto_sobre(string $cor): string {
-    return in_array($cor, ['#cce3fd', '#9dc8f7', '#6aabf1', '#eef2f6'], true) ? '#1c2b3a' : '#ffffff';
+    return in_array($cor, ['#ece3f7', '#d6c5ee', '#9d79cd', '#f2eef7'], true) ? '#231c2e' : '#ffffff';
 }
 
 // Colunas verticais. $dados = [rótulo => valor]. $destaque = rótulos pintados com a cor de destaque.
@@ -79,7 +79,7 @@ function mapa_brasil(array $valores, array $dicas = [], array $destaque = [], fl
     $contornos = '';
     foreach ($mapa['ufs'] as $uf) {
         $v = $valores[$uf['id']] ?? 0;
-        $cor = $v ? cor_sequencial($v - $min, $max - $min) : '#e6ebf1';
+        $cor = $v ? cor_sequencial($v - $min, $max - $min) : '#ece7f2';
         $dica = $dicas[$uf['id']] ?? ($v ? "{$uf['nome']}: $v" : "{$uf['nome']}: sem dado");
         $svg .= '<path d="' . $uf['path'] . '" fill="' . $cor . '" class="uf ativa" data-dica="' . e($dica) . '" tabindex="0"/>';
         if (in_array($uf['id'], $destaque, true)) {
@@ -93,7 +93,7 @@ function mapa_brasil(array $valores, array $dicas = [], array $destaque = [], fl
 // Legenda de escala sequencial (do menor para o maior)
 function legenda_escala(float $min, float $max, string $sufixo = '%'): string {
     $h = '<div class="legenda-escala"><span>' . round($min) . $sufixo . '</span><span class="rampa">';
-    foreach (RAMPA_AZUL as $c) $h .= '<i style="background:' . $c . '"></i>';
+    foreach (RAMPA_ROXA as $c) $h .= '<i style="background:' . $c . '"></i>';
     return $h . '</span><span>' . round($max) . $sufixo . '</span></div>';
 }
 

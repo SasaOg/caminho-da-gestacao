@@ -53,6 +53,21 @@ function texto_lembrete(PDO $pdo, string $tipo, array $l): array {
             $m['link_txt']  = ['Não vai conseguir ir?', 'Avise e reagende pelo site'];
             $m['whatsapp']  = "Oi, $nome! Hoje você tem consulta do pré-natal às *$hora*, em $onde.\n\nNão esqueça de levar:\n• " . implode("\n• ", O_QUE_LEVAR);
     }
+    if (($l['tipo'] ?? 'prenatal') === 'puerperio') $m = texto_puerperio($m, (int) ($l['numero'] ?? 1));
+    return $m;
+}
+
+// Consulta do puerpério: o mesmo lembrete, com as palavras e o que levar do pós-parto
+function texto_puerperio(array $m, int $numero = 1): array {
+    $troca = [
+        "A sua {$numero}ª consulta do pré-natal" => 'A sua consulta do puerpério (pós-parto)',
+        'consulta do pré-natal' => 'consulta do puerpério',
+        'Acompanhar a gestação é importante para você e para o bebê' => 'Cuidar de você depois do parto é importante',
+        'O pré-natal é importante para você e para o bebê' => 'Cuidar de você depois do parto é importante',
+        "\n• Resultados de exames, se tiver" => "\n• Resultados de exames, se tiver\n• Caderneta da Criança, se o bebê for junto",
+        'e os resultados de exames, se tiver' => 'os resultados de exames, se tiver, e a Caderneta da Criança, se o bebê for junto',
+    ];
+    foreach (['assunto', 'intro', 'whatsapp'] as $k) { if (isset($m[$k])) $m[$k] = strtr($m[$k], $troca); }
     return $m;
 }
 
@@ -61,7 +76,7 @@ function texto_falta(PDO $pdo, array $l): array {
     $nome = primeiro_nome($l['nome'], $l['nome_social']);
     $un = unidade_contato($pdo, (int) $l['unidade_id']);
     $quando = (new DateTime($l['data_hora']))->format('d/m/Y \à\s H\hi');   // sem data_br(): a Cron não carrega auth.php
-    return [
+    $m = [
         'nome'      => $nome,
         'unidade'   => $un,
         'assunto'   => 'Sentimos sua falta na consulta do pré-natal',
@@ -72,6 +87,7 @@ function texto_falta(PDO $pdo, array $l): array {
         'link_txt'  => null,
         'whatsapp'  => "Oi, $nome! Sentimos sua falta na consulta de *$quando*.\nEstá tudo bem? O pré-natal é importante para você e para o bebê. Vamos marcar de novo?",
     ];
+    return ($l['tipo'] ?? 'prenatal') === 'puerperio' ? texto_puerperio($m) : $m;
 }
 
 // E-mail no formato dos e-mails de relacionamento: centralizado, 600px, tabelas e estilos em linha
@@ -79,53 +95,53 @@ function texto_falta(PDO $pdo, array $l): array {
 function email_html(array $m): string {
     $x = fn($t) => htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8');
     $un = $m['unidade'] ?? [];
-    $azul = '#1f5fa6'; $escuro = '#123e6e';
+    $roxo = '#5a3d8a'; $escuro = '#3b2560';
     $discreta = !empty($m['discreta']);
 
     $detalhes = '';
     foreach ($m['detalhes'] as $rotulo => $valor) {
-        $detalhes .= '<tr><td style="padding:8px 0;font-size:14px;color:#5a6b7d;width:90px;vertical-align:top">' . $x($rotulo) . '</td>'
-                   . '<td style="padding:8px 0;font-size:16px;color:#1c2b3a;font-weight:bold">' . $x($valor) . '</td></tr>';
+        $detalhes .= '<tr><td style="padding:8px 0;font-size:14px;color:#665c75;width:90px;vertical-align:top">' . $x($rotulo) . '</td>'
+                   . '<td style="padding:8px 0;font-size:16px;color:#231c2e;font-weight:bold">' . $x($valor) . '</td></tr>';
     }
     $botao = '';
     if ($m['botao']) {
         $botao = '<tr><td align="center" style="padding:8px 40px 6px">'
-               . '<a href="' . $x($m['botao'][1]) . '" style="display:inline-block;background:' . $azul . ';color:#ffffff;font-size:18px;'
+               . '<a href="' . $x($m['botao'][1]) . '" style="display:inline-block;background:' . $roxo . ';color:#ffffff;font-size:18px;'
                . 'font-weight:bold;text-decoration:none;padding:16px 44px;border-radius:10px">' . $x($m['botao'][0]) . '</a></td></tr>';
     }
     $contato = [];
-    if (!empty($un['telefone'])) $contato[] = 'pelo telefone <a href="tel:' . preg_replace('/\D/', '', $un['telefone']) . '" style="color:' . $azul . ';font-weight:bold">' . $x($un['telefone']) . '</a>';
+    if (!empty($un['telefone'])) $contato[] = 'pelo telefone <a href="tel:' . preg_replace('/\D/', '', $un['telefone']) . '" style="color:' . $roxo . ';font-weight:bold">' . $x($un['telefone']) . '</a>';
     if (!empty($un['whatsapp'])) $contato[] = 'pelo WhatsApp <strong>' . $x($un['whatsapp']) . '</strong>';
 
     return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
-     . '<body style="margin:0;padding:0;background:#eef2f7">'
+     . '<body style="margin:0;padding:0;background:#f3eff8">'
      . '<div style="display:none;max-height:0;overflow:hidden">' . $x($m['intro']) . '</div>'
-     . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f7"><tr><td align="center" style="padding:28px 12px">'
-     . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1c2b3a">'
+     . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3eff8"><tr><td align="center" style="padding:28px 12px">'
+     . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#231c2e">'
      // Cabeçalho
      . '<tr><td align="center" style="background:' . $escuro . ';padding:30px 24px">'
      . '<div style="font-size:28px;font-weight:bold;color:#ffffff;letter-spacing:.3px">' . $x($discreta ? ($un['nome'] ?? 'Sua unidade de saúde') : 'Caminho da Gestação') . '</div>'
-     . '<div style="font-size:15px;color:#c9dbf1;margin-top:6px">' . ($discreta ? 'Lembrete de consulta' : 'Acompanhamento do pré-natal') . '</div></td></tr>'
+     . '<div style="font-size:15px;color:#d8c9ec;margin-top:6px">' . ($discreta ? 'Lembrete de consulta' : 'Acompanhamento do pré-natal') . '</div></td></tr>'
      // Mensagem
      . '<tr><td style="padding:34px 40px 6px">'
      . '<h1 style="font-size:24px;line-height:1.3;margin:0 0 12px;color:' . $escuro . '">Oi, ' . $x($m['nome']) . '!</h1>'
      . '<p style="font-size:17px;line-height:1.6;margin:0 0 22px">' . $x($m['intro']) . '</p>'
-     . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e8f0fa;border-radius:10px">'
+     . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efe9f6;border-radius:10px">'
      . '<tr><td style="padding:14px 20px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">' . $detalhes . '</table></td></tr></table>'
      . '</td></tr>'
      . '<tr><td style="height:22px"></td></tr>'
      . $botao
-     . (!empty($m['link_txt']) ? '<tr><td align="center" style="padding:14px 40px 30px;font-size:15px;color:#5a6b7d">' . $x($m['link_txt'][0])
-        . ' <a href="' . $x($m['reagendar']) . '" style="color:' . $azul . ';font-weight:bold">' . $x($m['link_txt'][1]) . '</a></td></tr>'
+     . (!empty($m['link_txt']) ? '<tr><td align="center" style="padding:14px 40px 30px;font-size:15px;color:#665c75">' . $x($m['link_txt'][0])
+        . ' <a href="' . $x($m['reagendar']) . '" style="color:' . $roxo . ';font-weight:bold">' . $x($m['link_txt'][1]) . '</a></td></tr>'
         : '<tr><td style="height:26px"></td></tr>')
      // Contato da unidade
-     . ($un ? '<tr><td style="padding:22px 40px;background:#f6f8fb;border-top:1px solid #e3e9f0;font-size:15px;line-height:1.6;color:#34495e">'
+     . ($un ? '<tr><td style="padding:22px 40px;background:#f8f6fb;border-top:1px solid #e8e1f0;font-size:15px;line-height:1.6;color:#3f3550">'
         . '<strong style="color:' . $escuro . '">Precisa de outras informações?</strong><br>'
         . 'Fale com a ' . $x($un['nome']) . ($contato ? ' ' . implode(' ou ', $contato) : '') . '.'
-        . (!empty($un['horario']) ? '<br><span style="color:#5a6b7d;font-size:14px">' . $x($un['horario']) . '</span>' : '')
+        . (!empty($un['horario']) ? '<br><span style="color:#665c75;font-size:14px">' . $x($un['horario']) . '</span>' : '')
         . '</td></tr>' : '')
      // Rodapé
-     . '<tr><td align="center" style="padding:20px 40px 26px;font-size:12px;line-height:1.6;color:#8a99a8">'
+     . '<tr><td align="center" style="padding:20px 40px 26px;font-size:12px;line-height:1.6;color:#958aa3">'
      . ($discreta ? '' : 'Caminho da Gestação · Acompanhamento do pré-natal na Atenção Primária à Saúde<br>')
      . 'Mensagem automática de um protótipo com dados fictícios (Hackathon Tech Girls).<br>'
      . 'Não substitui o acompanhamento da equipe de saúde. Em emergência, ligue 192 (SAMU).</td></tr>'
@@ -221,6 +237,9 @@ function mensagem_discreta(array $m): array {
     $troca = [
         'consulta do pré-natal' => 'consulta', 'Consulta do pré-natal' => 'Consulta', 'do pré-natal' => '', 'pré-natal' => 'consulta',
         'Caderneta da Gestante (a impressa ou a do app Meu SUS Digital)' => 'Caderneta (a impressa ou a do app)',
+        "\n• Caderneta da Criança, se o bebê for junto" => '', ', e a Caderneta da Criança, se o bebê for junto' => '',
+        'A sua consulta do puerpério (pós-parto)' => 'A sua consulta', 'consulta do puerpério' => 'consulta',
+        'Cuidar de você depois do parto é importante' => 'Cuidar de você é importante',
         'a Caderneta da Gestante (a impressa ou a do app Meu SUS Digital)' => 'a sua caderneta (a impressa ou a do app)',
         'Caderneta da Gestante' => 'caderneta', 'gestação' => 'acompanhamento',
         'Acompanhar a gestação é importante para você e para o bebê' => 'Fazer o acompanhamento é importante para você',
@@ -239,12 +258,12 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
     $st = $pdo->prepare(
         "SELECT c.id AS consulta_id, c.numero, c.data_hora, c.status,
                 g.id AS gestante_id, g.unidade_id, g.recebe_email_demo, us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, un.nome AS unidade_nome,
-                g.canal_lembrete, g.mensagem_discreta
+                g.canal_lembrete, g.mensagem_discreta, c.tipo
          FROM consultas c
          JOIN gestantes g ON g.id = c.gestante_id
          JOIN usuarios us ON us.id = g.usuario_id
          JOIN unidades un ON un.id = g.unidade_id
-         WHERE c.status IN ('agendada','confirmada') AND g.situacao = 'acompanhamento'
+         WHERE c.status IN ('agendada','confirmada') AND g.situacao IN ('acompanhamento','puerperio')
            AND c.data_hora > ? AND c.data_hora <= ? + INTERVAL 8 DAY
          ORDER BY c.data_hora"
     );
@@ -281,9 +300,9 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
     // Depois de uma falta (sem nova consulta marcada): convite para marcar de novo, uma vez por falta
     $st = $pdo->prepare(
         "SELECT c.id AS consulta_id, c.data_hora, g.id AS gestante_id, g.unidade_id, g.recebe_email_demo,
-                us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, g.canal_lembrete, g.mensagem_discreta
+                us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, g.canal_lembrete, g.mensagem_discreta, c.tipo
          FROM consultas c JOIN gestantes g ON g.id = c.gestante_id JOIN usuarios us ON us.id = g.usuario_id
-         WHERE c.status = 'falta' AND g.situacao = 'acompanhamento' AND c.data_hora <= ? AND c.data_hora >= ? - INTERVAL " . DIAS_AVISO_FALTA . " DAY
+         WHERE c.status = 'falta' AND g.situacao IN ('acompanhamento','puerperio') AND c.data_hora <= ? AND c.data_hora >= ? - INTERVAL " . DIAS_AVISO_FALTA . " DAY
            AND NOT EXISTS (SELECT 1 FROM consultas d WHERE d.gestante_id = c.gestante_id AND d.data_hora > c.data_hora
                            AND d.status IN ('agendada','confirmada','realizada'))"
     );

@@ -85,7 +85,7 @@ function bot_enviar_lembrete(PDO $pdo, array $g): void {
     }
     $falta = falta_sem_remarcar($pdo, (int) $g['id']);
     if ($falta) {
-        $m = texto_falta($pdo, ['data_hora' => $falta['data_hora'], 'nome' => $g['nome'], 'nome_social' => $g['nome_social'], 'unidade_id' => $g['unidade_id']]);
+        $m = texto_falta($pdo, ['data_hora' => $falta['data_hora'], 'tipo' => $falta['tipo'] ?? 'prenatal', 'nome' => $g['nome'], 'nome_social' => $g['nome_social'], 'unidade_id' => $g['unidade_id']]);
         if (!empty($g['mensagem_discreta'])) $m = mensagem_discreta($m);
         porta_de_saida($pdo, $chat, texto_whatsapp($m), (int) $falta['id'], botoes_lembrete('falta'));
         return;

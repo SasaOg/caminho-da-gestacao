@@ -44,6 +44,13 @@ function vezes_reagendada(PDO $pdo, int $gestante_id, int $numero): int {
 }
 
 // Número da próxima consulta a marcar = consultas realizadas + 1
+// No puerpério, a consulta nova é do puerpério; antes do parto, do pré-natal
+function tipo_consulta_nova(PDO $pdo, int $gestante_id): string {
+    $st = $pdo->prepare('SELECT situacao FROM gestantes WHERE id = ?');
+    $st->execute([$gestante_id]);
+    return $st->fetchColumn() === 'puerperio' ? 'puerperio' : 'prenatal';
+}
+
 function numero_proxima(PDO $pdo, int $gestante_id): int {
     $st = $pdo->prepare("SELECT COUNT(*) FROM consultas WHERE gestante_id = ? AND status = 'realizada'");
     $st->execute([$gestante_id]);
@@ -157,8 +164,8 @@ function reagendar_consulta(PDO $pdo, array $consulta, string $motivo, string $h
     }
     $pdo->beginTransaction();
     $pdo->prepare("UPDATE consultas SET status = 'reagendada', motivo_reagendamento = ? WHERE id = ?")->execute([$motivo, $consulta['id']]);
-    $pdo->prepare("INSERT INTO consultas (gestante_id, numero, data_hora, status) VALUES (?, ?, ?, 'confirmada')")
-        ->execute([$consulta['gestante_id'], $consulta['numero'], $horario]);
+    $pdo->prepare("INSERT INTO consultas (gestante_id, numero, tipo, data_hora, status) VALUES (?, ?, ?, ?, 'confirmada')")
+        ->execute([$consulta['gestante_id'], $consulta['numero'], $consulta['tipo'] ?? 'prenatal', $horario]);
     $pdo->commit();
     return null;
 }
@@ -171,8 +178,9 @@ function marcar_consulta(PDO $pdo, int $gestante_id, ?string $motivo, string $ho
     if ($falta) {
         $pdo->prepare('UPDATE consultas SET motivo_reagendamento = ? WHERE id = ?')->execute([$motivo, $falta['id']]);
     }
-    $pdo->prepare("INSERT INTO consultas (gestante_id, numero, data_hora, status) VALUES (?, ?, ?, 'confirmada')")
-        ->execute([$gestante_id, numero_proxima($pdo, $gestante_id), $horario]);
+    $tipo = tipo_consulta_nova($pdo, $gestante_id);
+    $pdo->prepare("INSERT INTO consultas (gestante_id, numero, tipo, data_hora, status) VALUES (?, ?, ?, ?, 'confirmada')")
+        ->execute([$gestante_id, $tipo === 'puerperio' ? 1 : numero_proxima($pdo, $gestante_id), $tipo, $horario]);
     $pdo->commit();
     return null;
 }
