@@ -1,5 +1,6 @@
 <?php
 // Sessão, login e permissões — usado por todas as páginas.
+date_default_timezone_set('America/Sao_Paulo');
 require_once __DIR__ . '/../config/db.php';
 
 if (session_status() === PHP_SESSION_NONE) {
