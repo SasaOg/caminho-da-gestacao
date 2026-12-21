@@ -18,7 +18,7 @@ $unidades = $pdo->query(
        SUM(EXISTS (SELECT 1 FROM consultas c WHERE c.gestante_id = g.id AND c.status = 'confirmada' AND c.data_hora >= NOW())) AS confirmadas,
        SUM(EXISTS (SELECT 1 FROM consultas c WHERE c.gestante_id = g.id AND c.status IN ('agendada','confirmada') AND c.data_hora >= NOW())) AS com_consulta,
        SUM(TIMESTAMPDIFF(YEAR, g.data_nascimento, CURDATE()) < 20) AS adolescentes
-     FROM unidades un LEFT JOIN gestantes g ON g.unidade_id = un.id
+     FROM unidades un LEFT JOIN gestantes g ON g.unidade_id = un.id AND g.situacao = 'acompanhamento'
      GROUP BY un.id
      ORDER BY FIELD(un.regiao,'Norte','Nordeste','Centro-Oeste','Sudeste','Sul'), un.uf, un.municipio, un.nome"
 )->fetchAll();
@@ -52,12 +52,12 @@ $regioes = count(array_unique(array_column($unidades, 'regiao')));
 
 // --- Perfil: idade e raça/cor
 $faixas = ['14 a 17' => 0, '18 e 19' => 0, '20 a 24' => 0, '25 a 29' => 0, '30 a 34' => 0, '35 a 39' => 0, '40 ou mais' => 0];
-foreach ($pdo->query('SELECT TIMESTAMPDIFF(YEAR, data_nascimento, CURDATE()) FROM gestantes')->fetchAll(PDO::FETCH_COLUMN) as $id) {
+foreach ($pdo->query('SELECT TIMESTAMPDIFF(YEAR, data_nascimento, CURDATE()) FROM gestantes WHERE situacao = \'acompanhamento\'')->fetchAll(PDO::FETCH_COLUMN) as $id) {
     $f = $id < 18 ? '14 a 17' : ($id < 20 ? '18 e 19' : ($id < 25 ? '20 a 24' : ($id < 30 ? '25 a 29' : ($id < 35 ? '30 a 34' : ($id < 40 ? '35 a 39' : '40 ou mais')))));
     $faixas[$f]++;
 }
 $racas = [];
-foreach ($pdo->query('SELECT raca_cor, COUNT(*) FROM gestantes GROUP BY raca_cor')->fetchAll(PDO::FETCH_KEY_PAIR) as $k => $n) { $racas[RACAS[$k] ?? $k] = (int) $n; }
+foreach ($pdo->query('SELECT raca_cor, COUNT(*) FROM gestantes WHERE situacao = \'acompanhamento\' GROUP BY raca_cor')->fetchAll(PDO::FETCH_KEY_PAIR) as $k => $n) { $racas[RACAS[$k] ?? $k] = (int) $n; }
 $diversidade = (int) $pdo->query("SELECT COUNT(*) FROM gestantes WHERE identidade_genero IN ('homem trans','pessoa não binária')")->fetchColumn();
 
 // --- Resultados: remarcações, recuperação após falta, busca ativa
@@ -92,6 +92,32 @@ foreach ($pdo->query(
 }
 $colunas_motivo = array_map('ucfirst', TEXTO_MOTIVO_CURTO);
 
+// --- Ritmo das 7 consultas: consultas realizadas x esperadas para a semana de gestação
+$ritmo = []; $ritmo_total = [0, 0];
+foreach ($pdo->query(
+    "SELECT g.unidade_id, g.dum, (SELECT COUNT(*) FROM consultas c WHERE c.gestante_id = g.id AND c.status = 'realizada') feitas
+     FROM gestantes g WHERE g.situacao = 'acompanhamento'") as $r) {
+    $ok = (int) $r['feitas'] >= consultas_esperadas(semanas_gestacao($r['dum']));
+    $ritmo[$r['unidade_id']][0] = ($ritmo[$r['unidade_id']][0] ?? 0) + (int) $ok;
+    $ritmo[$r['unidade_id']][1] = ($ritmo[$r['unidade_id']][1] ?? 0) + 1;
+    $ritmo_total[0] += (int) $ok; $ritmo_total[1]++;
+}
+
+// --- Barreiras: quando um motivo domina numa unidade, o painel sugere uma ação
+const ACOES_BARREIRA = [
+    'transporte' => 'avaliar transporte sanitário para as consultas e ampliar visitas domiciliares do agente',
+    'horario'    => 'oferecer horários estendidos ou aos sábados para o pré-natal',
+    'trabalho'   => 'abrir horário estendido e reforçar a orientação sobre a dispensa do trabalho para consultas (CLT, art. 392)',
+    'filhos'     => 'permitir que as crianças acompanhem a consulta ou combinar visitas domiciliares',
+];
+$barreiras = [];
+foreach ($mot_unidade as $nome_un => $vals) {
+    $tot = array_sum($vals); arsort($vals); $m = array_key_first($vals);
+    if ($tot >= 3 && isset(ACOES_BARREIRA[$m]) && $vals[$m] / $tot >= 0.5) $barreiras[] = [$nome_un, TEXTO_MOTIVO_CURTO[$m], $vals[$m], $tot, ACOES_BARREIRA[$m]];
+}
+$pequeno = fn(int $n) => $n > 0 && $n < 5 ? '&lt; 5' : (string) $n;   // não expõe grupos muito pequenos
+$plural = fn(int $n, string $um, string $varios) => $n . ' ' . ($n === 1 ? $um : $varios);
+
 registrar_acesso($pdo, (int) $u['id'], null, 'viu indicadores da gestão');
 
 $titulo = 'Indicadores';
@@ -109,6 +135,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="indicadores">
   <div class="indicador"><div class="valor"><?= $t['gestantes'] ?></div><div class="descricao">Pessoas gestantes acompanhadas</div></div>
   <div class="indicador ok"><div class="valor"><?= $pct($t['captacao'], $t['com_primeira']) ?>%</div><div class="descricao">Iniciaram o pré-natal até a 12ª semana</div></div>
+  <div class="indicador ok"><div class="valor"><?= $pct($ritmo_total[0], $ritmo_total[1]) ?>%</div><div class="descricao">No ritmo das 7 consultas para a semana de gestação</div></div>
   <div class="indicador ok"><div class="valor"><?= $pct($t['confirmadas'], $t['com_consulta']) ?>%</div><div class="descricao">Próximas consultas já confirmadas</div></div>
   <div class="indicador atencao"><div class="valor"><?= $t['sem_consulta'] ?></div><div class="descricao">Sem próxima consulta marcada</div></div>
   <div class="indicador alerta"><div class="valor"><?= $pct($t['com_falta'], $t['gestantes']) ?>%</div><div class="descricao">Com ao menos uma falta registrada</div></div>
@@ -133,7 +160,7 @@ require __DIR__ . '/../includes/header.php';
       </ul>
     </div>
   </div>
-  <p class="credito">Dados públicos e agregados do SINASC. As pessoas gestantes do piloto são de demonstração, com perfil de idade e raça/cor calibrado pelo SINASC de cada estado. Desenho do mapa: @svg-maps/brazil, licença CC BY 4.0.</p>
+  <p class="credito">Dados públicos e agregados do SINASC 2025 (TabNet/DATASUS, consultados em dezembro de 2026): proporção de nascidos vivos sem 7 ou mais consultas registradas, incluindo os registros com número de consultas ignorado. Outras fontes podem trazer valores um pouco diferentes conforme o ano e o tratamento dos ignorados. As pessoas gestantes do piloto são de demonstração, com perfil de idade e raça/cor calibrado pelo SINASC de cada estado. Desenho do mapa: @svg-maps/brazil, licença CC BY 4.0.</p>
 </section>
 
 <div class="grade-2">
@@ -150,13 +177,13 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <section class="painel">
-  <div class="painel-titulo"><h2>Resultados do acompanhamento</h2><span class="rotulo">Desde o início do piloto</span></div>
+  <div class="painel-titulo"><h2>Resultados do acompanhamento</h2><span class="rotulo">Dados simulados da demonstração, não são resultados reais</span></div>
   <div class="resultados">
     <?php
       $rem_total = array_sum($remarc);
       $tiles = [
         ['Remarcações que viraram consulta', $remarc['realizada'], $remarc['realizada'] + $remarc['falta'],
-         "{$remarc['futura']} remarcações ainda vão acontecer; {$remarc['falta']} terminaram em falta."],
+         "{$plural($remarc['futura'], 'remarcação ainda vai acontecer', 'remarcações ainda vão acontecer')}; {$plural($remarc['falta'], 'terminou em falta', 'terminaram em falta')}."],
         ['Recuperação após falta', (int) $rec['recuperadas'], (int) $rec['total'], 'Pessoas que faltaram e voltaram a ter consulta marcada ou realizada.'],
         ['Contatos de busca ativa com sucesso', (int) $ct['ok'], (int) $ct['total'], 'Ligações, visitas e mensagens em que a equipe falou com a pessoa.'],
         ['Consultas dos próximos 7 dias confirmadas', (int) $sete['conf'], (int) $sete['total'], 'Confirmações pelo WhatsApp, e-mail ou site.'],
@@ -175,18 +202,28 @@ require __DIR__ . '/../includes/header.php';
 <section class="painel">
   <div class="painel-titulo"><h2>Motivos informados por unidade</h2><span class="rotulo">Reagendamentos, faltas e contatos de busca ativa. Cor mais escura: mais vezes.</span></div>
   <?= mapa_calor($mot_unidade, $colunas_motivo, 'Unidade') ?>
+  <?php if ($barreiras): ?>
+  <div class="painel-corpo barreiras">
+    <h3 class="subtitulo-painel">Ações sugeridas</h3>
+    <ul>
+      <?php foreach ($barreiras as [$nome_un, $mot, $n, $tot, $acao]): ?>
+        <li><strong><?= e($nome_un) ?>:</strong> <?= e($mot) ?> aparece em <?= $n ?> de <?= $tot ?> motivos. Sugestão: <?= e($acao) ?>.</li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
+  <?php endif; ?>
 </section>
 
 <section class="painel">
   <div class="painel-titulo">
     <h2>Por região, estado e município</h2>
-    <span class="rotulo">Percentuais calculados sobre o total de cada linha</span>
+    <span class="rotulo">Início até 12 sem.: sobre quem já fez a 1ª consulta. Confirmadas: sobre quem tem consulta marcada. Com falta e no ritmo: sobre o total. Valores de 1 a 4 aparecem como "< 5" para não identificar pessoas.</span>
   </div>
   <div class="tabela-rolagem">
   <table>
     <thead><tr>
       <th>Unidade</th><th>Município/UF</th><th class="num">Gestantes</th><th class="num">Início até 12 sem.</th>
-      <th class="num">Consultas confirmadas</th><th class="num">Sem consulta marcada</th><th class="num">Com falta</th><th class="num">Adolescentes</th>
+      <th class="num">No ritmo das 7 consultas</th><th class="num">Consultas confirmadas</th><th class="num">Sem consulta marcada</th><th class="num">Com falta</th><th class="num">Adolescentes</th>
     </tr></thead>
     <tbody>
     <?php $regiao = null; foreach ($unidades as $r):
@@ -197,10 +234,11 @@ require __DIR__ . '/../includes/header.php';
           <td colspan="2"><?= e($regiao) ?></td>
           <td class="num"><?= $soma('gestantes', $da_regiao) ?></td>
           <td class="num"><?= $pct($soma('captacao', $da_regiao), $soma('com_primeira', $da_regiao)) ?>%</td>
+          <td class="num"><?php $rr = [0, 0]; foreach ($da_regiao as $x) { $rr[0] += $ritmo[$x['id']][0] ?? 0; $rr[1] += $ritmo[$x['id']][1] ?? 0; } ?><?= $pct($rr[0], $rr[1]) ?>%</td>
           <td class="num"><?= $pct($soma('confirmadas', $da_regiao), $soma('com_consulta', $da_regiao)) ?>%</td>
-          <td class="num"><?= $soma('sem_consulta', $da_regiao) ?></td>
+          <td class="num"><?= $pequeno($soma('sem_consulta', $da_regiao)) ?></td>
           <td class="num"><?= $pct($soma('com_falta', $da_regiao), $soma('gestantes', $da_regiao)) ?>%</td>
-          <td class="num"><?= $soma('adolescentes', $da_regiao) ?></td>
+          <td class="num"><?= $pequeno($soma('adolescentes', $da_regiao)) ?></td>
         </tr>
       <?php endif; ?>
       <tr>
@@ -208,16 +246,18 @@ require __DIR__ . '/../includes/header.php';
         <td><?= e($r['municipio']) ?>/<?= e($r['uf']) ?></td>
         <td class="num"><?= (int) $r['gestantes'] ?></td>
         <td class="num"><?= $pct($r['captacao'], $r['com_primeira']) ?>%</td>
+        <td class="num"><?= $pct($ritmo[$r['id']][0] ?? 0, $ritmo[$r['id']][1] ?? 0) ?>%</td>
         <td class="num"><?= $pct($r['confirmadas'], $r['com_consulta']) ?>%</td>
-        <td class="num"><?= (int) $r['sem_consulta'] ?></td>
+        <td class="num"><?= $pequeno((int) $r['sem_consulta']) ?></td>
         <td class="num"><?= $pct($r['com_falta'], $r['gestantes']) ?>%</td>
-        <td class="num"><?= (int) $r['adolescentes'] ?></td>
+        <td class="num"><?= $pequeno((int) $r['adolescentes']) ?></td>
       </tr>
     <?php endforeach; ?>
       <tr class="total">
         <td colspan="2">Total</td>
         <td class="num"><?= $t['gestantes'] ?></td>
         <td class="num"><?= $pct($t['captacao'], $t['com_primeira']) ?>%</td>
+        <td class="num"><?= $pct($ritmo_total[0], $ritmo_total[1]) ?>%</td>
         <td class="num"><?= $pct($t['confirmadas'], $t['com_consulta']) ?>%</td>
         <td class="num"><?= $t['sem_consulta'] ?></td>
         <td class="num"><?= $pct($t['com_falta'], $t['gestantes']) ?>%</td>

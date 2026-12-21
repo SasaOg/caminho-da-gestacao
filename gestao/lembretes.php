@@ -40,9 +40,10 @@ $ultimo_erro = config_ler($pdo, 'ultimo_erro_email');
 $ultima = config_ler($pdo, 'ultima_verificacao');
 $ativo = $ultima && (time() - strtotime($ultima)) < 3600;   // a verificação roda a cada 15 minutos
 
-$semana = $pdo->query(
-    "SELECT canal, COUNT(*) n FROM lembretes WHERE enviado_em >= NOW() - INTERVAL 7 DAY AND status IN ('enviado','simulado') GROUP BY canal"
-)->fetchAll(PDO::FETCH_KEY_PAIR);
+$semana = [];
+foreach ($pdo->query(
+    "SELECT canal, status, COUNT(*) n FROM lembretes WHERE enviado_em >= NOW() - INTERVAL 7 DAY AND status IN ('enviado','simulado') GROUP BY canal, status"
+) as $r) { $semana[$r['canal']][$r['status']] = (int) $r['n']; }
 $falhas = (int) $pdo->query("SELECT COUNT(*) FROM lembretes WHERE status = 'falhou' AND enviado_em >= NOW() - INTERVAL 7 DAY")->fetchColumn();
 $prox = $pdo->query(
     "SELECT SUM(status = 'confirmada') conf, COUNT(*) total FROM consultas
@@ -98,8 +99,8 @@ require __DIR__ . '/../includes/header.php';
 </section>
 
 <div class="indicadores">
-  <div class="indicador"><div class="valor"><?= (int) ($semana['email'] ?? 0) ?></div><div class="descricao">E-mails nos últimos 7 dias</div></div>
-  <div class="indicador"><div class="valor"><?= (int) ($semana['whatsapp'] ?? 0) ?></div><div class="descricao">Mensagens de WhatsApp nos últimos 7 dias</div></div>
+  <div class="indicador"><div class="valor"><?= (int) ($semana['email']['enviado'] ?? 0) ?></div><div class="descricao">E-mails enviados nos últimos 7 dias<?= !empty($semana['email']['simulado']) ? ' (mais ' . (int) $semana['email']['simulado'] . ' só registrados: contas de teste sem caixa de entrada)' : '' ?></div></div>
+  <div class="indicador"><div class="valor"><?= (int) array_sum($semana['whatsapp'] ?? []) ?></div><div class="descricao">Mensagens no simulador de WhatsApp nos últimos 7 dias</div></div>
   <div class="indicador ok"><div class="valor"><?= (int) $prox['conf'] ?> de <?= (int) $prox['total'] ?></div><div class="descricao">Consultas dos próximos 7 dias já confirmadas</div></div>
   <div class="indicador <?= $falhas ? 'alerta' : '' ?>"><div class="valor"><?= $falhas ?></div><div class="descricao">Falhas de envio (são tentadas novamente)</div></div>
 </div>
