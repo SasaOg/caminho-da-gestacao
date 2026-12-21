@@ -16,7 +16,7 @@ Projeto individual do **Hackathon Tech Girls**, tema **Saúde Pública**.
 
 O Ministério da Saúde recomenda começar o pré-natal até a 12ª semana e fazer pelo menos 7 consultas. Mesmo assim, segundo o SINASC 2025, **1 em cada 5 bebês no Brasil nasce sem as 7 consultas**. Em Roraima, são **mais de 4 em cada 10**.
 
-Os motivos mais comuns não são só falta de vaga: esquecimento, horário que não combina com o trabalho, falta de transporte, não ter com quem deixar os filhos. Hoje, quando a pessoa falta, muitas vezes ninguém fica sabendo por quê, e ela some do acompanhamento.
+Os motivos vão além da falta de vaga: dificuldade para agendar, transporte, horário de atendimento, trabalho ou escola, falta de apoio e não saber da importância do pré-natal (pesquisa Nascer no Brasil, Fiocruz). Quando a pessoa falta, muitas vezes ninguém fica sabendo por quê, e ela some do acompanhamento.
 
 ## A solução
 
