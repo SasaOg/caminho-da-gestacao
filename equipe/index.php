@@ -91,16 +91,16 @@ require __DIR__ . '/../includes/header.php';
     <span class="rotulo">Sem consulta marcada, sem confirmação da próxima consulta ou com pedido de ligação. O índice define apenas a ordem de contato.</span>
   </div>
   <div class="tabela-rolagem">
-  <table>
+  <table class="cartoes">
     <thead><tr><th>Índice</th><th>Nome</th><th class="num">Idade</th><th class="num">IG (sem.)</th><th>Microárea</th><th>Sinais</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($busca as $g): $i = $g['indice']; ?>
       <tr>
         <td><span class="etiqueta <?= $i['faixa'] ?>"><?= rotulo_faixa($i['faixa']) ?> · <?= $i['pontos'] ?></span></td>
         <td><a href="gestante.php?id=<?= (int) $g['id'] ?>"><?= e(nome_gestante($g)) ?></a></td>
-        <td class="num"><?= idade($g['data_nascimento']) ?></td>
-        <td class="num"><?= semanas_gestacao($g['dum']) ?></td>
-        <td><?= e($g['microarea']) ?></td>
+        <td class="num" data-rotulo="Idade"><?= idade($g['data_nascimento']) ?></td>
+        <td class="num" data-rotulo="Semanas"><?= semanas_gestacao($g['dum']) ?></td>
+        <td data-rotulo="Microárea"><?= e($g['microarea']) ?></td>
         <td><div class="motivos">
           <?= $i['pediu_retorno'] ? '<span class="chip destaque">Pediu ligação da equipe</span>' : '' ?>
           <?= $i['sem_consulta'] ? '<span class="chip">Sem consulta marcada</span>' : '' ?>
@@ -131,7 +131,7 @@ require __DIR__ . '/../includes/header.php';
       <select id="f-indice"><option value="">Todos</option><option>Normal</option><option>Atenção</option><option>Prioridade</option></select></div>
   </div>
   <div class="tabela-rolagem">
-  <table id="tabela-gestantes">
+  <table id="tabela-gestantes" class="cartoes">
     <thead><tr>
       <th data-ordem="texto">Nome</th><th data-ordem="num" class="num">Idade</th><th data-ordem="num" class="num">IG (sem.)</th>
       <th data-ordem="texto">Microárea</th><th data-ordem="num" class="num">Consultas realizadas</th>
@@ -141,11 +141,11 @@ require __DIR__ . '/../includes/header.php';
     <?php foreach ($lista as $g): $i = $g['indice']; [$scls, $stxt] = situacao_proxima($g); ?>
       <tr data-nome="<?= e(mb_strtolower(nome_gestante($g))) ?>" data-micro="<?= e($g['microarea']) ?>" data-situacao="<?= e($stxt) ?>" data-indice="<?= rotulo_faixa($i['faixa']) ?>">
         <td data-v="<?= e(nome_gestante($g)) ?>"><a href="gestante.php?id=<?= (int) $g['id'] ?>"><?= e(nome_gestante($g)) ?></a><?= $g['nome_social'] ? ' <span class="rotulo">(nome social)</span>' : '' ?></td>
-        <td class="num" data-v="<?= idade($g['data_nascimento']) ?>"><?= idade($g['data_nascimento']) ?></td>
-        <td class="num" data-v="<?= semanas_gestacao($g['dum']) ?>"><?= semanas_gestacao($g['dum']) ?></td>
-        <td data-v="<?= e($g['microarea']) ?>"><?= e($g['microarea']) ?></td>
-        <td class="num" data-v="<?= (int) $g['feitas'] ?>"><?= (int) $g['feitas'] ?></td>
-        <td data-v="<?= e($i['proxima'] ?? '9999') ?>"><?= $i['proxima'] ? data_br($i['proxima'], true) : '<span class="rotulo">Não marcada</span>' ?></td>
+        <td class="num" data-rotulo="Idade" data-v="<?= idade($g['data_nascimento']) ?>"><?= idade($g['data_nascimento']) ?></td>
+        <td class="num" data-rotulo="Semanas" data-v="<?= semanas_gestacao($g['dum']) ?>"><?= semanas_gestacao($g['dum']) ?></td>
+        <td data-rotulo="Microárea" data-v="<?= e($g['microarea']) ?>"><?= e($g['microarea']) ?></td>
+        <td class="num" data-rotulo="Consultas realizadas" data-v="<?= (int) $g['feitas'] ?>"><?= (int) $g['feitas'] ?></td>
+        <td data-rotulo="Próxima consulta" data-v="<?= e($i['proxima'] ?? '9999') ?>"><?= $i['proxima'] ? data_br($i['proxima'], true) : '<span class="rotulo">Não marcada</span>' ?></td>
         <td data-v="<?= e($stxt) ?>"><span class="etiqueta <?= $scls ?>"><?= e($stxt) ?></span></td>
         <td data-v="<?= $i['pontos'] ?>"><span class="etiqueta <?= $i['faixa'] ?>"><?= rotulo_faixa($i['faixa']) ?> · <?= $i['pontos'] ?></span></td>
       </tr>
