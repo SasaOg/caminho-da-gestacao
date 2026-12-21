@@ -108,8 +108,7 @@ function bot_botao(PDO $pdo, array $g, string $id): void {
         case 'marcar':
             if ($proxima && vezes_reagendada($pdo, (int) $g['id'], (int) $proxima['numero']) >= LIMITE_REAGENDAMENTOS) {
                 porta_de_saida($pdo, $chat, 'Esta consulta já foi reagendada ' . LIMITE_REAGENDAMENTOS . " vezes. Para combinar um novo horário, fale direto com a sua unidade:\n\n"
-                    . contato_unidade_texto(unidade_contato($pdo, (int) $g['unidade_id'])), null,
-                    [['id' => 'retorno', 'titulo' => '📲 Quero que me liguem']]);
+                    . contato_unidade_texto(unidade_contato($pdo, (int) $g['unidade_id'])));
                 return;
             }
             porta_de_saida($pdo, $chat, "Tudo bem! Toque no botão abaixo para escolher um novo horário.\nÉ rapidinho e você não precisa sair do WhatsApp.", null,
@@ -118,8 +117,7 @@ function bot_botao(PDO $pdo, array $g, string $id): void {
         case 'contato':
         case 'equipe':      // nome antigo do botão
             porta_de_saida($pdo, $chat, "Estes são os contatos da sua unidade:\n\n" . contato_unidade_texto(unidade_contato($pdo, (int) $g['unidade_id']))
-                . "\n\nSe preferir, a equipe pode ligar para você.\nEm emergência, ligue *192* (SAMU).", null,
-                [['id' => 'retorno', 'titulo' => '📲 Quero que me liguem']]);
+                . "\n\nEm emergência, ligue *192 (SAMU)*.");
             return;
         case 'retorno':
             $ja = $pdo->prepare("SELECT 1 FROM pedidos_retorno WHERE gestante_id = ? AND atendido = FALSE AND tipo = 'retorno'");
@@ -192,10 +190,10 @@ function bot_ajuda(PDO $pdo, array $g): void {
     porta_de_saida($pdo, chat_de((int) $g['id']),
         "Entendi que você precisa de ajuda. 💛\n\n"
         . "Sou um assistente automático: não consigo responder dúvidas de saúde e *não substituo a avaliação de um profissional*.\n"
-        . "Posso pedir para a equipe da " . ($un['nome'] ?? 'sua unidade') . " ligar para você, ou passar o contato da unidade.\n\n"
+        . "Para falar com a equipe, entre em contato com a sua unidade. Toque em *Contato da unidade* para ver telefone, horário e endereço.\n\n"
         . "⚠️ Se você está sentindo algo diferente, como dor forte, sangramento, febre, perda de líquido ou o bebê mexendo menos, "
         . "procure atendimento agora: ligue *192 (SAMU)* ou vá à maternidade.", null,
-        [['id' => 'retorno', 'titulo' => '📲 Quero que me liguem'], BOTAO_CONTATO]);
+        [BOTAO_CONTATO]);
 }
 
 function bot_texto(PDO $pdo, array $g, string $texto): void {
@@ -213,9 +211,9 @@ function bot_texto(PDO $pdo, array $g, string $texto): void {
         ($saudacao ? "Oi! 💛 " : "Desculpe, não entendi a sua mensagem. ")
         . "Sou um assistente automático e consigo ajudar com a sua consulta:\n\n"
         . "*1* para confirmar presença\n*2* para reagendar\n*3* para ver o contato da unidade\n\n"
-        . "Para falar com uma pessoa da equipe, toque em *Quero que me liguem*.\n"
+        . "Para falar com a equipe, toque em *Contato da unidade*.\n"
         . "Em emergência, ligue *192 (SAMU)*. Este canal não substitui a avaliação de um profissional de saúde.", null,
-        [['id' => 'retorno', 'titulo' => '📲 Quero que me liguem'], BOTAO_CONTATO]);
+        [BOTAO_CONTATO]);
 }
 
 // Resposta da tela do Flow (motivo + novo horário)
