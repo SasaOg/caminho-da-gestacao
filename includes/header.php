@@ -8,10 +8,10 @@ $papeis_topo = ['gestante' => 'Pessoa gestante', 'agente' => 'Agente de saúde',
 
 // Menu de cada perfil: [caminho, rótulo]
 $menus_topo = [
-    'agente'     => [['equipe/index.php', 'Painel da equipe'], ['equipe/programas.php', 'Programas de apoio']],
-    'enfermagem' => [['equipe/index.php', 'Painel da equipe'], ['equipe/programas.php', 'Programas de apoio']],
+    'agente'     => [['equipe/index.php', 'Painel da equipe'], ['equipe/rota.php', 'Rota do dia'], ['equipe/programas.php', 'Programas de apoio']],
+    'enfermagem' => [['equipe/index.php', 'Painel da equipe'], ['equipe/rota.php', 'Rota do dia'], ['equipe/programas.php', 'Programas de apoio']],
     'gestao'     => [['gestao/index.php', 'Indicadores'], ['gestao/lembretes.php', 'Lembretes automáticos']],
-    'gestante'   => [['gestante/index.php', 'Minha gestação'], ['gestante/consulta.php', 'Marcar ou reagendar']],
+    'gestante'   => [['gestante/index.php', 'Minha gestação'], ['gestante/consulta.php', 'Marcar ou reagendar'], ['gestante/avisos.php', 'Meus lembretes']],
 ];
 $script_topo = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
 $menu_ativo = function (string $caminho) use ($script_topo): bool {
@@ -30,7 +30,7 @@ $classe_corpo = $perfil_topo === 'gestante' ? 'perfil-gestante' : ($perfil_topo 
   <title><?= e($titulo ?? 'Caminho da Gestação') ?> · Caminho da Gestação</title>
   <link rel="icon" href="data:image/svg+xml,<?= rawurlencode(logo_svg(40)) ?>">
   <link rel="preload" href="<?= $base ?>assets/fonts/lexend-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="<?= $base ?>assets/style.css?v=13">
+  <link rel="stylesheet" href="<?= $base ?>assets/style.css?v=14">
 </head>
 <body class="<?= $classe_corpo ?>">
 <header class="topo">

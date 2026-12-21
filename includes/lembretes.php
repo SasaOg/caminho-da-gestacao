@@ -207,16 +207,41 @@ function tipo_devido(array $c, DateTime $agora): ?string {
     return null;
 }
 
+// Canais que a própria pessoa escolheu (consentimento por canal)
+function canais_da_pessoa(array $c): array {
+    $pref = $c['canal_lembrete'] ?? 'ambos';
+    if ($pref === 'nenhum') return [];
+    return array_values(array_filter(CANAIS_ATIVOS, fn($canal) => $pref === 'ambos' || $pref === $canal));
+}
+
+// Mensagem discreta: o aviso não revela a gestação em quem olhar a tela do celular ou a caixa de entrada
+function mensagem_discreta(array $m): array {
+    $troca = [
+        'consulta do pré-natal' => 'consulta', 'Consulta do pré-natal' => 'Consulta', 'do pré-natal' => '', 'pré-natal' => 'consulta',
+        'Caderneta da Gestante (a impressa ou a do app Meu SUS Digital)' => 'Caderneta (a impressa ou a do app)',
+        'a Caderneta da Gestante (a impressa ou a do app Meu SUS Digital)' => 'a sua caderneta (a impressa ou a do app)',
+        'Caderneta da Gestante' => 'caderneta', 'gestação' => 'acompanhamento',
+        'Acompanhar a gestação é importante para você e para o bebê' => 'Fazer o acompanhamento é importante para você',
+        'O pré-natal é importante para você e para o bebê' => 'O acompanhamento é importante para você',
+        'para você e para o bebê' => 'para você', 'o bebê' => 'você', 'gestante' => 'paciente',
+    ];
+    foreach (['assunto', 'intro', 'whatsapp'] as $k) {
+        if (isset($m[$k])) $m[$k] = preg_replace('/ {2,}/', ' ', strtr($m[$k], $troca));
+    }
+    return $m;
+}
+
 // Percorre as consultas e envia o que estiver devido. $agora pode ser uma data simulada (demonstração).
 function processar_lembretes(PDO $pdo, DateTime $agora): array {
     $st = $pdo->prepare(
         "SELECT c.id AS consulta_id, c.numero, c.data_hora, c.status,
-                g.id AS gestante_id, g.unidade_id, g.recebe_email_demo, us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, un.nome AS unidade_nome
+                g.id AS gestante_id, g.unidade_id, g.recebe_email_demo, us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, un.nome AS unidade_nome,
+                g.canal_lembrete, g.mensagem_discreta
          FROM consultas c
          JOIN gestantes g ON g.id = c.gestante_id
          JOIN usuarios us ON us.id = g.usuario_id
          JOIN unidades un ON un.id = g.unidade_id
-         WHERE c.status IN ('agendada','confirmada')
+         WHERE c.status IN ('agendada','confirmada') AND g.situacao = 'acompanhamento'
            AND c.data_hora > ? AND c.data_hora <= ? + INTERVAL 8 DAY
          ORDER BY c.data_hora"
     );
@@ -236,9 +261,10 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
         $tipo = tipo_devido($c, $agora);
         if (!$tipo) continue;
         $m = texto_lembrete($pdo, $tipo, $c);
+        if (!empty($c['mensagem_discreta'])) $m = mensagem_discreta($m);
         $nome = primeiro_nome($c['nome'], $c['nome_social']);
 
-        foreach (CANAIS_ATIVOS as $canal) {
+        foreach (canais_da_pessoa($c) as $canal) {
             $ja->execute([$c['consulta_id'], $tipo, $canal]);
             if ($ja->fetchColumn()) continue;
             $r = $canal === 'email'
@@ -252,9 +278,9 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
     // Depois de uma falta (sem nova consulta marcada): convite para marcar de novo, uma vez por falta
     $st = $pdo->prepare(
         "SELECT c.id AS consulta_id, c.data_hora, g.id AS gestante_id, g.unidade_id, g.recebe_email_demo,
-                us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato
+                us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, g.canal_lembrete, g.mensagem_discreta
          FROM consultas c JOIN gestantes g ON g.id = c.gestante_id JOIN usuarios us ON us.id = g.usuario_id
-         WHERE c.status = 'falta' AND c.data_hora <= ? AND c.data_hora >= ? - INTERVAL " . DIAS_AVISO_FALTA . " DAY
+         WHERE c.status = 'falta' AND g.situacao = 'acompanhamento' AND c.data_hora <= ? AND c.data_hora >= ? - INTERVAL " . DIAS_AVISO_FALTA . " DAY
            AND NOT EXISTS (SELECT 1 FROM consultas d WHERE d.gestante_id = c.gestante_id AND d.data_hora > c.data_hora
                            AND d.status IN ('agendada','confirmada','realizada'))"
     );
@@ -262,7 +288,8 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
     foreach ($st->fetchAll() as $c) {
         if ((int) $c['aceita_contato'] === 0) continue;
         $m = texto_falta($pdo, $c);
-        foreach (CANAIS_ATIVOS as $canal) {
+        if (!empty($c['mensagem_discreta'])) $m = mensagem_discreta($m);
+        foreach (canais_da_pessoa($c) as $canal) {
             $ja->execute([$c['consulta_id'], 'falta', $canal]);
             if ($ja->fetchColumn()) continue;
             $r = $canal === 'email'

@@ -67,6 +67,10 @@ function gestante_para_bot(PDO $pdo, int $gestante_id): ?array {
 // "Receber lembrete" na demonstração: manda a mensagem que a régua mandaria agora (ou a de busca ativa, se faltou)
 function bot_enviar_lembrete(PDO $pdo, array $g): void {
     $chat = chat_de((int) $g['id']);
+    if (($g['situacao'] ?? 'acompanhamento') !== 'acompanhamento') {
+        porta_de_saida($pdo, $chat, "Os lembretes de consulta estão pausados porque o seu acompanhamento foi encerrado pela equipe da unidade.\nSe tiver dúvidas, fale com a sua unidade.", null, [BOTAO_CONTATO]);
+        return;
+    }
     $nome = primeiro_nome($g['nome'], $g['nome_social']);
     $proxima = proxima_consulta($pdo, (int) $g['id']);
     if ($proxima) {
@@ -75,12 +79,14 @@ function bot_enviar_lembrete(PDO $pdo, array $g): void {
         if ($proxima['status'] === 'confirmada' && $tipo !== 'd0') $tipo = 'd7';
         $c = $proxima + ['consulta_id' => $proxima['id'], 'nome' => $g['nome'], 'nome_social' => $g['nome_social'], 'unidade_id' => $g['unidade_id']];
         $m = texto_lembrete($pdo, $tipo, $c);
+        if (!empty($g['mensagem_discreta'])) $m = mensagem_discreta($m);
         porta_de_saida($pdo, $chat, texto_whatsapp($m), (int) $proxima['id'], botoes_lembrete($tipo));
         return;
     }
     $falta = falta_sem_remarcar($pdo, (int) $g['id']);
     if ($falta) {
         $m = texto_falta($pdo, ['data_hora' => $falta['data_hora'], 'nome' => $g['nome'], 'nome_social' => $g['nome_social'], 'unidade_id' => $g['unidade_id']]);
+        if (!empty($g['mensagem_discreta'])) $m = mensagem_discreta($m);
         porta_de_saida($pdo, $chat, texto_whatsapp($m), (int) $falta['id'], botoes_lembrete('falta'));
         return;
     }
@@ -116,7 +122,7 @@ function bot_botao(PDO $pdo, array $g, string $id): void {
                 [['id' => 'retorno', 'titulo' => '📲 Quero que me liguem']]);
             return;
         case 'retorno':
-            $ja = $pdo->prepare('SELECT 1 FROM pedidos_retorno WHERE gestante_id = ? AND atendido = FALSE');
+            $ja = $pdo->prepare("SELECT 1 FROM pedidos_retorno WHERE gestante_id = ? AND atendido = FALSE AND tipo = 'retorno'");
             $ja->execute([$g['id']]);
             if (!$ja->fetchColumn()) {
                 $pdo->prepare("INSERT INTO pedidos_retorno (gestante_id, canal) VALUES (?, 'whatsapp')")->execute([$g['id']]);
@@ -130,7 +136,43 @@ function bot_botao(PDO $pdo, array $g, string $id): void {
 }
 
 // Texto digitado (quem prefere digitar 1 ou 2 também é atendida)
+// Palavras que indicam possível sinal de alerta na gestação. Não é diagnóstico: só faz o robô
+// parar o menu, orientar a buscar atendimento já e avisar a equipe.
+const SINAIS_ALERTA = [
+    'sangr', 'sangue', 'hemorrag', 'dor forte', 'muita dor', 'dores fortes', 'dor insuportavel', 'contracao', 'contracoes',
+    'perdi liquido', 'perdendo liquido', 'saindo liquido', 'bolsa estourou', 'bolsa rompeu', 'rompeu a bolsa', 'estourou a bolsa',
+    'nao sinto o bebe', 'bebe nao mexe', 'bebe parou de mexer', 'parou de mexer', 'nao mexe', 'febre', 'convuls', 'desmai',
+    'visao embacada', 'visao turva', 'vista embacada', 'dor de cabeca forte', 'falta de ar', 'nao consigo respirar', 'inchaco', 'inchada',
+];
+
+function sem_acento(string $t): string {
+    return strtr(mb_strtolower($t), ['á'=>'a','à'=>'a','â'=>'a','ã'=>'a','é'=>'e','ê'=>'e','í'=>'i','ó'=>'o','ô'=>'o','õ'=>'o','ú'=>'u','ç'=>'c']);
+}
+
+function e_sinal_de_alerta(string $texto): bool {
+    $t = sem_acento($texto);
+    foreach (SINAIS_ALERTA as $p) { if (strpos($t, $p) !== false) return true; }
+    return false;
+}
+
+// Resposta a um possível sinal de alerta: 192 primeiro, aviso obrigatório e alerta para a equipe
+function bot_alerta(PDO $pdo, array $g, string $texto): void {
+    $un = unidade_contato($pdo, (int) $g['unidade_id']);
+    $pdo->prepare("INSERT INTO pedidos_retorno (gestante_id, canal, tipo, texto) VALUES (?, 'whatsapp', 'alerta', ?)")
+        ->execute([$g['id'], mb_substr($texto, 0, 300)]);
+    registrar_acesso($pdo, (int) $g['usuario_id'], (int) $g['id'], 'relatou sinal de alerta pelo WhatsApp');
+    $indigena = ($g['unidade_tipo'] ?? '') === 'DSEI';
+    porta_de_saida($pdo, chat_de((int) $g['id']),
+        "⚠️ *Isso pode ser um sinal de alerta.*\n\n"
+        . "*Procure atendimento agora:* ligue *192 (SAMU)* ou vá à maternidade ou ao pronto-socorro mais próximo."
+        . ($indigena ? "\nSe estiver na aldeia, chame o Agente Indígena de Saúde (AIS) ou a equipe do Polo Base." : '')
+        . "\n\nEste canal é automático e *não substitui a avaliação de um profissional de saúde*."
+        . "\n\nJá avisei a equipe da " . ($un['nome'] ?? 'sua unidade') . ", que vai entrar em contato com você."
+        . (!empty($un['telefone']) ? "\nTelefone da unidade: " . $un['telefone'] : ''));
+}
+
 function bot_texto(PDO $pdo, array $g, string $texto): void {
+    if (e_sinal_de_alerta($texto)) { bot_alerta($pdo, $g, $texto); return; }
     $t = mb_strtolower(trim($texto));
     if (in_array($t, ['1', 'sim', 'vou', 'confirmo', 'confirmar'], true)) { bot_botao($pdo, $g, 'confirmar'); return; }
     if (in_array($t, ['2', 'reagendar', 'remarcar', 'não', 'nao', 'marcar'], true)) {
@@ -139,7 +181,7 @@ function bot_texto(PDO $pdo, array $g, string $texto): void {
     }
     if (in_array($t, ['3', 'contato', 'telefone', 'ligar', 'endereço', 'endereco'], true)) { bot_botao($pdo, $g, 'contato'); return; }
     porta_de_saida($pdo, chat_de((int) $g['id']),
-        "Sou o assistente do *Caminho da Gestação*.\nPosso confirmar ou reagendar a sua consulta e passar o contato da sua unidade.\n\nResponda *1* para confirmar, *2* para reagendar ou *3* para ver o contato da unidade.\n\nPara dúvidas de saúde, fale com a sua equipe. Em emergência, ligue *192*.", null,
+        "Sou o assistente do *Caminho da Gestação*.\nPosso confirmar ou reagendar a sua consulta e passar o contato da sua unidade.\n\nResponda *1* para confirmar, *2* para reagendar ou *3* para ver o contato da unidade.\n\nEm emergência, ligue *192 (SAMU)*. Este canal é automático e não substitui a avaliação de um profissional de saúde.", null,
         [BOTAO_CONTATO]);
 }
 
