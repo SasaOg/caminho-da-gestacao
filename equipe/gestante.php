@@ -24,6 +24,31 @@ const RESULTADOS = [
     'reagendou'      => 'Contato realizado e consulta marcada',
 ];
 
+const DESFECHOS = [
+    'parto'   => 'Parto (o acompanhamento segue no puerpério)',
+    'perda'   => 'Perda gestacional',
+    'mudanca' => 'Mudou de município ou de unidade',
+    'privado' => 'Passou a fazer o pré-natal na rede privada',
+    'outro'   => 'Outro motivo',
+];
+
+// Encerrar ou reabrir o acompanhamento (só enfermagem): os lembretes param e a pessoa sai das listas
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $clinico && in_array($_POST['acao'] ?? '', ['encerrar', 'reabrir'], true) && csrf_ok()) {
+    if ($_POST['acao'] === 'encerrar' && isset(DESFECHOS[$_POST['desfecho'] ?? ''])) {
+        $pdo->beginTransaction();
+        $pdo->prepare("UPDATE gestantes SET situacao = 'encerrada', desfecho = ?, encerrada_em = CURDATE() WHERE id = ?")->execute([$_POST['desfecho'], $g['id']]);
+        $pdo->prepare("UPDATE consultas SET status = 'cancelada' WHERE gestante_id = ? AND status IN ('agendada','confirmada') AND data_hora >= NOW()")->execute([$g['id']]);
+        $pdo->prepare('UPDATE pedidos_retorno SET atendido = TRUE WHERE gestante_id = ?')->execute([$g['id']]);
+        $pdo->commit();
+        registrar_acesso($pdo, (int) $u['id'], (int) $g['id'], 'encerrou o acompanhamento');
+    } elseif ($_POST['acao'] === 'reabrir') {
+        $pdo->prepare("UPDATE gestantes SET situacao = 'acompanhamento', desfecho = NULL, encerrada_em = NULL WHERE id = ?")->execute([$g['id']]);
+        registrar_acesso($pdo, (int) $u['id'], (int) $g['id'], 'reabriu o acompanhamento');
+    }
+    header('Location: gestante.php?id=' . $g['id']);
+    exit;
+}
+
 // Registrar contato
 $erro = '';
 $registrado = null;
@@ -92,7 +117,6 @@ require __DIR__ . '/../includes/header.php';
   <div>
     <h1><?= e(nome_gestante($g)) ?></h1>
     <div class="meta">
-      <?php if ($g['nome_social']): ?><span class="etiqueta azul">Nome social</span><?php endif; ?>
       <span><strong><?= idade($g['data_nascimento']) ?></strong> anos</span>
       <span><strong><?= $semanas ?></strong> semanas de gestação</span>
       <span><strong><?= (int) $g['feitas'] ?></strong> consulta(s) realizada(s)</span>
@@ -102,12 +126,31 @@ require __DIR__ . '/../includes/header.php';
   <span class="etiqueta <?= $indice['faixa'] ?>">Índice: <?= rotulo_faixa($indice['faixa']) ?> · <?= $indice['pontos'] ?> de 5</span>
 </div>
 
+<?php if ($g['situacao'] === 'encerrada'): ?>
+  <div class="info encerrada">
+    <strong>Acompanhamento do pré-natal encerrado em <?= data_br($g['encerrada_em']) ?>.</strong>
+    <?= $clinico ? 'Motivo: ' . e(DESFECHOS[$g['desfecho']] ?? 'não informado') . '.' : '' ?>
+    Os lembretes estão pausados e a pessoa não aparece nas listas.
+    <?php if ($clinico): ?>
+      <form method="post" style="display:inline"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="acao" value="reabrir">
+        <button class="botao pequeno secundario" type="submit">Reabrir</button></form>
+    <?php endif; ?>
+  </div>
+<?php endif; ?>
+
 <?php if (isset($_GET['registrado'])): ?>
   <p class="sucesso">Contato registrado com sucesso.</p>
   <?php if (!empty($_GET['motivo']) && ($apoio = card_apoio($_GET['motivo'], $indigena, true, $unidade))): ?>
     <p class="rotulo">Orientações de apoio que podem ser compartilhadas com <?= e(nome_gestante($g)) ?>:</p>
     <?= $apoio ?>
   <?php endif; ?>
+<?php endif; ?>
+
+<?php if ($indice['alerta']):
+    $st = $pdo->prepare("SELECT texto, criado_em FROM pedidos_retorno WHERE gestante_id = ? AND tipo = 'alerta' AND atendido = FALSE ORDER BY id DESC LIMIT 1");
+    $st->execute([$g['id']]); $al = $st->fetch(); ?>
+  <div class="alerta-equipe" role="alert"><strong>Sinal de alerta relatado pelo WhatsApp</strong> em <?= data_br($al['criado_em'], true) ?>:
+    "<?= e($al['texto']) ?>". O sistema orientou a pessoa a ligar para o 192 ou ir à maternidade. Entre em contato agora e registre o contato abaixo.</div>
 <?php endif; ?>
 
 <?php if ($indice['pediu_retorno']): ?>
@@ -118,11 +161,15 @@ require __DIR__ . '/../includes/header.php';
   <section class="painel">
     <div class="painel-titulo"><h2>Índice de atenção</h2></div>
     <div class="painel-corpo">
-      <div class="motivos">
-        <?= $indice['sem_consulta'] ? '<span class="chip">Sem consulta marcada</span>' : '' ?>
-        <?php foreach ($indice['motivos'] as $m): ?><span class="chip"><?= e($m) ?></span><?php endforeach; ?>
-        <?php if (!$indice['motivos'] && !$indice['sem_consulta']): ?><span class="rotulo">Nenhum sinal de atenção.</span><?php endif; ?>
-      </div>
+      <?php if ($indice['conta']): ?>
+        <table class="conta-indice">
+          <caption class="rotulo">Como o índice foi calculado</caption>
+          <?php foreach ($indice['conta'] as [$txt, $p]): ?><tr><td><?= e($txt) ?></td><td class="num">+<?= $p ?></td></tr><?php endforeach; ?>
+          <tr class="total"><td>Total<?= $indice['soma'] > 5 ? ' (o índice vai até 5)' : '' ?></td><td class="num"><?= $indice['pontos'] ?></td></tr>
+        </table>
+      <?php else: ?>
+        <p class="rotulo">Nenhum sinal de atenção. Índice 0.</p>
+      <?php endif; ?>
       <p class="rotulo" style="margin:12px 0 0">O índice mostra a prioridade de contato: quanto maior, antes esta pessoa deve ser contatada pela equipe. Também ajuda a lembrar dos apoios a oferecer. Não é critério clínico.</p>
     </div>
   </section>
@@ -261,5 +308,23 @@ require __DIR__ . '/../includes/header.php';
     </table></div>
   </section>
 </div>
+<?php endif; ?>
+
+<?php if ($clinico && $g['situacao'] === 'acompanhamento'): ?>
+<section class="painel">
+  <div class="painel-titulo"><h2>Encerrar o acompanhamento do pré-natal</h2><span class="rotulo">Os lembretes param na hora, as consultas futuras são canceladas e a pessoa sai das listas.</span></div>
+  <div class="painel-corpo">
+    <form method="post" class="encerrar" onsubmit="return confirm('Encerrar o acompanhamento? Os lembretes param e as consultas futuras são canceladas.');">
+      <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+      <input type="hidden" name="acao" value="encerrar">
+      <label for="desfecho">Motivo</label>
+      <select id="desfecho" name="desfecho" required>
+        <option value="">Selecione</option>
+        <?php foreach (DESFECHOS as $v => $t): ?><option value="<?= $v ?>"><?= e($t) ?></option><?php endforeach; ?>
+      </select>
+      <button class="botao secundario" type="submit">Encerrar acompanhamento</button>
+    </form>
+  </div>
+</section>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

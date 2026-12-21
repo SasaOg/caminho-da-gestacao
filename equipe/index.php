@@ -77,6 +77,14 @@ require __DIR__ . '/../includes/header.php';
   <span class="rotulo">Atualizado em <?= date('d/m/Y \à\s H\hi') ?></span>
 </div>
 
+<?php $alertas = array_filter($lista, fn($g) => $g['indice']['alerta']); if ($alertas): ?>
+  <div class="alerta-equipe" role="alert">
+    <strong>Sinal de alerta relatado pelo WhatsApp.</strong> Entre em contato agora com:
+    <?php foreach ($alertas as $k => $g): ?><?= $k ? ', ' : ' ' ?><a href="gestante.php?id=<?= (int) $g['id'] ?>"><?= e(nome_gestante($g)) ?></a><?php endforeach; ?>.
+    A pessoa já foi orientada a ligar para o 192.
+  </div>
+<?php endif; ?>
+
 <div class="indicadores">
   <div class="indicador"><div class="valor"><?= $total ?></div><div class="descricao">Pessoas gestantes acompanhadas</div></div>
   <div class="indicador <?= count($busca) ? 'atencao' : 'ok' ?>"><div class="valor"><?= count($busca) ?></div><div class="descricao">Aguardando contato da equipe (busca ativa)</div></div>
@@ -88,7 +96,7 @@ require __DIR__ . '/../includes/header.php';
 <section class="painel">
   <div class="painel-titulo">
     <h2>Busca ativa: prioridade de contato</h2>
-    <span class="rotulo">Sem consulta marcada, sem confirmação da próxima consulta ou com pedido de ligação. O índice mostra quem contatar primeiro: quanto maior, mais prioridade no contato. Não é critério clínico.</span>
+    <span class="rotulo">Quem tem índice 4 ou 5, está sem consulta marcada, não confirmou a próxima, pediu ligação ou relatou sinal de alerta. O índice mostra quem contatar primeiro: quanto maior, mais prioridade. Não é critério clínico.</span>
   </div>
   <div class="tabela-rolagem">
   <table class="cartoes">
@@ -102,9 +110,8 @@ require __DIR__ . '/../includes/header.php';
         <td class="num" data-rotulo="Semanas"><?= semanas_gestacao($g['dum']) ?></td>
         <td data-rotulo="Microárea"><?= e($g['microarea']) ?></td>
         <td><div class="motivos">
-          <?= $i['pediu_retorno'] ? '<span class="chip destaque">Pediu ligação da equipe</span>' : '' ?>
           <?= $i['sem_consulta'] ? '<span class="chip">Sem consulta marcada</span>' : '' ?>
-          <?php foreach ($i['motivos'] as $m): ?><span class="chip"><?= e($m) ?></span><?php endforeach; ?>
+          <?php foreach ($i['motivos'] as $m): ?><span class="chip<?= preg_match('/^(Relatou sinal|Pediu)/', $m) ? ' destaque' : '' ?>"><?= e($m) ?></span><?php endforeach; ?>
         </div></td>
         <td><a class="botao pequeno secundario" href="gestante.php?id=<?= (int) $g['id'] ?>">Abrir ficha</a></td>
       </tr>
@@ -140,7 +147,7 @@ require __DIR__ . '/../includes/header.php';
     <tbody>
     <?php foreach ($lista as $g): $i = $g['indice']; [$scls, $stxt] = situacao_proxima($g); ?>
       <tr data-nome="<?= e(mb_strtolower(nome_gestante($g))) ?>" data-micro="<?= e($g['microarea']) ?>" data-situacao="<?= e($stxt) ?>" data-indice="<?= rotulo_faixa($i['faixa']) ?>">
-        <td data-v="<?= e(nome_gestante($g)) ?>"><a href="gestante.php?id=<?= (int) $g['id'] ?>"><?= e(nome_gestante($g)) ?></a><?= $g['nome_social'] ? ' <span class="rotulo">(nome social)</span>' : '' ?></td>
+        <td data-v="<?= e(nome_gestante($g)) ?>"><a href="gestante.php?id=<?= (int) $g['id'] ?>"><?= e(nome_gestante($g)) ?></a></td>
         <td class="num" data-rotulo="Idade" data-v="<?= idade($g['data_nascimento']) ?>"><?= idade($g['data_nascimento']) ?></td>
         <td class="num" data-rotulo="Semanas" data-v="<?= semanas_gestacao($g['dum']) ?>"><?= semanas_gestacao($g['dum']) ?></td>
         <td data-rotulo="Microárea" data-v="<?= e($g['microarea']) ?>"><?= e($g['microarea']) ?></td>
