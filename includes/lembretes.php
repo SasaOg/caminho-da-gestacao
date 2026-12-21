@@ -80,6 +80,7 @@ function email_html(array $m): string {
     $x = fn($t) => htmlspecialchars((string) $t, ENT_QUOTES, 'UTF-8');
     $un = $m['unidade'] ?? [];
     $azul = '#1f5fa6'; $escuro = '#123e6e';
+    $discreta = !empty($m['discreta']);
 
     $detalhes = '';
     foreach ($m['detalhes'] as $rotulo => $valor) {
@@ -103,8 +104,8 @@ function email_html(array $m): string {
      . '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1c2b3a">'
      // Cabeçalho
      . '<tr><td align="center" style="background:' . $escuro . ';padding:30px 24px">'
-     . '<div style="font-size:28px;font-weight:bold;color:#ffffff;letter-spacing:.3px">Caminho da Gestação</div>'
-     . '<div style="font-size:15px;color:#c9dbf1;margin-top:6px">Acompanhamento do pré-natal</div></td></tr>'
+     . '<div style="font-size:28px;font-weight:bold;color:#ffffff;letter-spacing:.3px">' . $x($discreta ? ($un['nome'] ?? 'Sua unidade de saúde') : 'Caminho da Gestação') . '</div>'
+     . '<div style="font-size:15px;color:#c9dbf1;margin-top:6px">' . ($discreta ? 'Lembrete de consulta' : 'Acompanhamento do pré-natal') . '</div></td></tr>'
      // Mensagem
      . '<tr><td style="padding:34px 40px 6px">'
      . '<h1 style="font-size:24px;line-height:1.3;margin:0 0 12px;color:' . $escuro . '">Oi, ' . $x($m['nome']) . '!</h1>'
@@ -125,7 +126,7 @@ function email_html(array $m): string {
         . '</td></tr>' : '')
      // Rodapé
      . '<tr><td align="center" style="padding:20px 40px 26px;font-size:12px;line-height:1.6;color:#8a99a8">'
-     . 'Caminho da Gestação · Acompanhamento do pré-natal na Atenção Primária à Saúde<br>'
+     . ($discreta ? '' : 'Caminho da Gestação · Acompanhamento do pré-natal na Atenção Primária à Saúde<br>')
      . 'Mensagem automática de um protótipo com dados fictícios (Hackathon Tech Girls).<br>'
      . 'Não substitui o acompanhamento da equipe de saúde. Em emergência, ligue 192 (SAMU).</td></tr>'
      . '</table></td></tr></table></body></html>';
@@ -146,7 +147,8 @@ function enviar_email(PDO $pdo, string $para, array $m, string $nome_pessoa, boo
     }
     // Se o Brevo estiver configurado (config/email.php), envia por ele; senão, tenta o mail() do servidor
     if (brevo_configurado()) {
-        return [enviar_brevo($para, $assunto, email_html($m)) ? 'enviado' : 'falhou', $para];
+        $remetente = !empty($m['discreta']) ? ($m['unidade']['nome'] ?? 'Sua unidade de saúde') : APP_NOME;
+        return [enviar_brevo($para, $assunto, email_html($m), $remetente) ? 'enviado' : 'falhou', $para];
     }
     $cabecalhos = implode("\r\n", [
         'MIME-Version: 1.0',
@@ -165,10 +167,10 @@ function brevo_configurado(): bool {
 }
 
 // API do Brevo (https). Guarda o último erro em configuracoes, para aparecer na página de lembretes.
-function enviar_brevo(string $para, string $assunto, string $html): bool {
+function enviar_brevo(string $para, string $assunto, string $html, string $remetente = APP_NOME): bool {
     global $pdo;
     $corpo = json_encode([
-        'sender'      => ['name' => APP_NOME, 'email' => BREVO_REMETENTE],
+        'sender'      => ['name' => $remetente, 'email' => BREVO_REMETENTE],
         'to'          => [['email' => $para]],
         'subject'     => $assunto,
         'htmlContent' => $html,
@@ -228,6 +230,7 @@ function mensagem_discreta(array $m): array {
     foreach (['assunto', 'intro', 'whatsapp'] as $k) {
         if (isset($m[$k])) $m[$k] = preg_replace('/ {2,}/', ' ', strtr($m[$k], $troca));
     }
+    $m['discreta'] = true;   // o e-mail sai com o nome da unidade, sem "Caminho da Gestação" no remetente e no topo
     return $m;
 }
 
