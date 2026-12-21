@@ -51,12 +51,10 @@ require __DIR__ . '/includes/header.php';
       <p>Senha de todas: <code>demo1234</code></p>
       <ul>
         <li>Pessoa gestante: <code>joana@demo.com</code> ou <code>rafa@demo.com</code> (Rafael, homem trans, com nome social)</li>
-        <li>Agente comunitário (São Paulo): <code>agente@demo.com</code></li>
-        <li>Enfermagem (São Paulo): <code>enfermagem@demo.com</code></li>
-        <li>Tefé (AM): <code>enfermagem-tefe@demo.com</code>, <code>agente-tefe@demo.com</code> (cidade) e
+        <li>Vitória (ES): <code>enfermagem@demo.com</code>, <code>agente@demo.com</code></li>
+        <li>Roraima: <code>enfermagem-boavista@demo.com</code>, <code>agente-boavista@demo.com</code> (Boa Vista) e
             <code>enfermagem-dsei@demo.com</code>, <code>ais@demo.com</code>, <code>ais2@demo.com</code>, <code>ais3@demo.com</code> (aldeias)</li>
-        <li>Enfermagem em outras unidades: <code>enfermagem-belem@demo.com</code>, <code>enfermagem-recife@demo.com</code>,
-            <code>enfermagem-goiania@demo.com</code>, <code>enfermagem-poa@demo.com</code></li>
+        <li>Outras unidades: <code>enfermagem-saoluis@demo.com</code>, <code>enfermagem-goiania@demo.com</code>, <code>enfermagem-poa@demo.com</code></li>
         <li>Gestão: <code>gestao@demo.com</code></li>
       </ul>
     </details>
