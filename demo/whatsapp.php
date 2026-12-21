@@ -88,7 +88,7 @@ function fmt_wpp(string $t): string {
       <div class="wpp-avatar"><?= logo_svg(34) ?></div>
       <div class="wpp-contato">
         <strong><?= e($g['unidade_nome']) ?></strong>
-        <span>Caminho da Gestação · conta comercial</span>
+        <span><?= !empty($g['mensagem_discreta']) ? 'Conta comercial' : 'Caminho da Gestação · conta comercial' ?></span>
       </div>
     </header>
 
