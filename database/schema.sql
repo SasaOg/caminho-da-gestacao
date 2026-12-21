@@ -209,6 +209,72 @@ INSERT INTO consultas (gestante_id, numero, data_hora, status, motivo_reagendame
 (9, 5, DATE_SUB(CURDATE(), INTERVAL 7 DAY)   + INTERVAL 16 HOUR, 'realizada', NULL),
 (9, 6, DATE_ADD(CURDATE(), INTERVAL 7 DAY)   + INTERVAL 16 HOUR, 'agendada',  NULL);
 
+-- ---------------------------------------------------------------------
+-- Mais unidades: Nordeste, Centro-Oeste e Sul (para o painel de gestão)
+-- ---------------------------------------------------------------------
+INSERT INTO unidades (id, nome, tipo, municipio, uf, regiao) VALUES
+(4, 'UBS Boa Vista (fictícia)',   'UBS', 'Recife',       'PE', 'Nordeste'),
+(5, 'UBS Cerrado Vivo (fictícia)','UBS', 'Goiânia',      'GO', 'Centro-Oeste'),
+(6, 'UBS Vale do Sul (fictícia)', 'UBS', 'Porto Alegre', 'RS', 'Sul');
+
+INSERT INTO usuarios (id, nome, nome_social, email, senha_hash, perfil, unidade_id, microarea) VALUES
+(5,  'Rita Barbosa',     NULL, 'agente3@demo.com',  @h, 'agente',   4, 'MA-02'),
+(6,  'João Mendes',      NULL, 'agente4@demo.com',  @h, 'agente',   5, 'MA-01'),
+(7,  'Sônia Kraus',      NULL, 'agente5@demo.com',  @h, 'agente',   6, 'MA-05'),
+(19, 'Maria das Dores',  NULL, 'maria@demo.com',    @h, 'gestante', NULL, NULL),
+(20, 'Luana Ferreira',   NULL, 'luana@demo.com',    @h, 'gestante', NULL, NULL),
+(21, 'Tainá Alves',      NULL, 'taina@demo.com',    @h, 'gestante', NULL, NULL),
+(22, 'Gabriela Prado',   NULL, 'gabriela@demo.com', @h, 'gestante', NULL, NULL),
+(23, 'Helena Schmidt',   NULL, 'helena@demo.com',   @h, 'gestante', NULL, NULL),
+(24, 'Vitória Ramos',    NULL, 'vitoria@demo.com',  @h, 'gestante', NULL, NULL);
+
+INSERT INTO gestantes
+(id, usuario_id, unidade_id, telefone, endereco, bairro, microarea, data_nascimento, dum, data_primeira_consulta, raca_cor, escolaridade, identidade_genero, sinal_apoio_social) VALUES
+-- Maria (Recife): começou tarde (16 sem) e faltou
+(10, 19, 4, '(81) 90000-0010', 'Rua do Frevo, 52',      'Boa Vista',     'MA-02', DATE_SUB(CURDATE(), INTERVAL 23 YEAR), DATE_SUB(CURDATE(), INTERVAL 26 WEEK), DATE_SUB(CURDATE(), INTERVAL 10 WEEK), 'parda',  'fundamental', NULL, 'cras_bvg'),
+-- Luana (Recife): 17 anos, começou no prazo
+(11, 20, 4, '(81) 90000-0011', 'Travessa Maracatu, 3',  'Boa Vista',     'MA-02', DATE_SUB(CURDATE(), INTERVAL 17 YEAR), DATE_SUB(CURDATE(), INTERVAL 12 WEEK), DATE_SUB(CURDATE(), INTERVAL 1 WEEK),  'preta',  'medio',       NULL, 'bvg'),
+-- Tainá (Goiânia): reagendou por transporte, depois foi
+(12, 21, 5, '(62) 90000-0012', 'Rua Ipê Amarelo, 410',  'Setor Cerrado', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 29 YEAR), DATE_SUB(CURDATE(), INTERVAL 32 WEEK), DATE_SUB(CURDATE(), INTERVAL 22 WEEK), 'parda',  'medio',       NULL, 'nenhum'),
+-- Gabriela (Goiânia): em dia
+(13, 22, 5, '(62) 90000-0013', 'Alameda Pequi, 88',     'Setor Cerrado', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 35 YEAR), DATE_SUB(CURDATE(), INTERVAL 16 WEEK), DATE_SUB(CURDATE(), INTERVAL 7 WEEK),  'branca', 'superior',    NULL, 'nenhum'),
+-- Helena (Porto Alegre): em dia
+(14, 23, 6, '(51) 90000-0014', 'Rua Chimarrão, 230',    'Vale do Sul',   'MA-05', DATE_SUB(CURDATE(), INTERVAL 30 YEAR), DATE_SUB(CURDATE(), INTERVAL 28 WEEK), DATE_SUB(CURDATE(), INTERVAL 19 WEEK), 'branca', 'superior',    NULL, 'nenhum'),
+-- Vitória (Porto Alegre): consulta em 2 dias, sem responder
+(15, 24, 6, '(51) 90000-0015', 'Rua Guaíba, 17',        'Vale do Sul',   'MA-05', DATE_SUB(CURDATE(), INTERVAL 24 YEAR), DATE_SUB(CURDATE(), INTERVAL 20 WEEK), DATE_SUB(CURDATE(), INTERVAL 10 WEEK), 'preta',  'fundamental', NULL, 'cras');
+
+INSERT INTO consultas (gestante_id, numero, data_hora, status, motivo_reagendamento) VALUES
+-- Maria
+(10, 1, DATE_SUB(CURDATE(), INTERVAL 70 DAY) + INTERVAL 8 HOUR,  'realizada', NULL),
+(10, 2, DATE_SUB(CURDATE(), INTERVAL 35 DAY) + INTERVAL 8 HOUR,  'realizada', NULL),
+(10, 3, DATE_SUB(CURDATE(), INTERVAL 5 DAY)  + INTERVAL 8 HOUR,  'falta',     NULL),
+-- Luana
+(11, 1, DATE_SUB(CURDATE(), INTERVAL 7 DAY)  + INTERVAL 14 HOUR, 'realizada', NULL),
+(11, 2, DATE_ADD(CURDATE(), INTERVAL 21 DAY) + INTERVAL 14 HOUR, 'agendada',  NULL),
+-- Tainá
+(12, 1, DATE_SUB(CURDATE(), INTERVAL 154 DAY) + INTERVAL 9 HOUR, 'realizada', NULL),
+(12, 2, DATE_SUB(CURDATE(), INTERVAL 119 DAY) + INTERVAL 9 HOUR, 'realizada', NULL),
+(12, 3, DATE_SUB(CURDATE(), INTERVAL 84 DAY)  + INTERVAL 9 HOUR, 'reagendada','transporte'),
+(12, 3, DATE_SUB(CURDATE(), INTERVAL 77 DAY)  + INTERVAL 9 HOUR, 'realizada', NULL),
+(12, 4, DATE_SUB(CURDATE(), INTERVAL 42 DAY)  + INTERVAL 9 HOUR, 'realizada', NULL),
+(12, 5, DATE_SUB(CURDATE(), INTERVAL 14 DAY)  + INTERVAL 9 HOUR, 'realizada', NULL),
+(12, 6, DATE_ADD(CURDATE(), INTERVAL 7 DAY)   + INTERVAL 9 HOUR, 'confirmada',NULL),
+-- Gabriela
+(13, 1, DATE_SUB(CURDATE(), INTERVAL 49 DAY) + INTERVAL 10 HOUR, 'realizada', NULL),
+(13, 2, DATE_SUB(CURDATE(), INTERVAL 21 DAY) + INTERVAL 10 HOUR, 'realizada', NULL),
+(13, 3, DATE_ADD(CURDATE(), INTERVAL 7 DAY)  + INTERVAL 10 HOUR, 'agendada',  NULL),
+-- Helena
+(14, 1, DATE_SUB(CURDATE(), INTERVAL 133 DAY) + INTERVAL 15 HOUR, 'realizada', NULL),
+(14, 2, DATE_SUB(CURDATE(), INTERVAL 98 DAY)  + INTERVAL 15 HOUR, 'realizada', NULL),
+(14, 3, DATE_SUB(CURDATE(), INTERVAL 70 DAY)  + INTERVAL 15 HOUR, 'realizada', NULL),
+(14, 4, DATE_SUB(CURDATE(), INTERVAL 42 DAY)  + INTERVAL 15 HOUR, 'realizada', NULL),
+(14, 5, DATE_SUB(CURDATE(), INTERVAL 14 DAY)  + INTERVAL 15 HOUR, 'realizada', NULL),
+(14, 6, DATE_ADD(CURDATE(), INTERVAL 10 DAY)  + INTERVAL 15 HOUR, 'confirmada',NULL),
+-- Vitória
+(15, 1, DATE_SUB(CURDATE(), INTERVAL 70 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(15, 2, DATE_SUB(CURDATE(), INTERVAL 35 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(15, 3, DATE_ADD(CURDATE(), INTERVAL 2 DAY)  + INTERVAL 11 HOUR, 'agendada',  NULL);
+
 -- Exames de rotina (referência: Caderneta Brasileira da Gestante). Só nome e janela, sem resultados.
 INSERT INTO exames (gestante_id, nome, semana_inicio, semana_fim, status)
 SELECT g.id, e.nome, e.ini, e.fim,
