@@ -150,7 +150,7 @@ INSERT INTO gestantes
 -- Rafa: homem trans, nome social, em dia
 (4, 13, 1, '(11) 90000-0004', 'Rua Hortênsia, 300',    'Jardim das Flores', 'MA-04', DATE_SUB(CURDATE(), INTERVAL 31 YEAR), DATE_SUB(CURDATE(), INTERVAL 18 WEEK), DATE_SUB(CURDATE(), INTERVAL 10 WEEK), 'branca',   'superior',    'homem trans','nenhum'),
 -- Kauane: indígena, aldeia, acompanhada pelo DSEI
-(5, 14, 3, NULL,               'Aldeia Exemplo',       'Território Exemplo','—',     DATE_SUB(CURDATE(), INTERVAL 22 YEAR), DATE_SUB(CURDATE(), INTERVAL 22 WEEK), DATE_SUB(CURDATE(), INTERVAL 13 WEEK), 'indigena', 'fundamental', NULL,        'nenhum'),
+(5, 14, 3, NULL,               'Aldeia Exemplo',       'Território Exemplo','ALD-01', DATE_SUB(CURDATE(), INTERVAL 22 YEAR), DATE_SUB(CURDATE(), INTERVAL 22 WEEK), DATE_SUB(CURDATE(), INTERVAL 13 WEEK), 'indigena', 'fundamental', NULL,        'nenhum'),
 -- Camila: Belém, relatou transporte, faltou
 (6, 15, 2, '(91) 90000-0006', 'Passagem Esperança, 77','Vila Esperança',    'MA-01', DATE_SUB(CURDATE(), INTERVAL 25 YEAR), DATE_SUB(CURDATE(), INTERVAL 27 WEEK), DATE_SUB(CURDATE(), INTERVAL 14 WEEK), 'parda',    'fundamental', NULL,        'cras'),
 -- Larissa: início do pré-natal, 10 semanas
@@ -293,3 +293,12 @@ UPDATE exames SET status = 'pendente' WHERE gestante_id = 1 AND nome = 'Teste de
 -- Um registro de busca ativa anterior (Camila)
 INSERT INTO contatos_busca_ativa (gestante_id, usuario_id, tipo, resultado, motivo_relatado, observacao) VALUES
 (6, 3, 'ligacao', 'contato_feito', 'transporte', 'Mora longe da UBS e não tem dinheiro para o ônibus nesta semana.');
+
+-- Contas de equipe em todas as unidades (enfermagem) e um Agente Indígena de Saúde no DSEI
+INSERT INTO usuarios (id, nome, nome_social, email, senha_hash, perfil, unidade_id, microarea) VALUES
+(8,  'Jaci Moreira',  NULL, 'ais@demo.com',               @h, 'agente',     3, 'ALD-01'),
+(9,  'Paulo Lima',    NULL, 'enfermagem-dsei@demo.com',   @h, 'enfermagem', 3, NULL),
+(25, 'Renata Melo',   NULL, 'enfermagem-belem@demo.com',  @h, 'enfermagem', 2, NULL),
+(26, 'Fábio Nunes',   NULL, 'enfermagem-recife@demo.com', @h, 'enfermagem', 4, NULL),
+(27, 'Cláudia Reis',  NULL, 'enfermagem-goiania@demo.com',@h, 'enfermagem', 5, NULL),
+(28, 'Marcos Weber',  NULL, 'enfermagem-poa@demo.com',    @h, 'enfermagem', 6, NULL);
