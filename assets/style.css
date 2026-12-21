@@ -365,3 +365,5 @@ table.calor th.num, table.calor td.num { text-align: center; }
 .app-conceito .hero-lead { max-width: 52ch; margin-top: 12px; }
 .o-que-levar ul { margin: 0 0 10px; padding-left: 20px; }
 .o-que-levar li { margin-bottom: 4px; }
+.esqueci { margin: 12px 0 0; text-align: center; font-size: .92rem; }
+.campo-codigo { font-size: 1.5rem; letter-spacing: .4em; text-align: center; font-weight: 700; }
