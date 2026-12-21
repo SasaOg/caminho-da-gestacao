@@ -1,5 +1,5 @@
 <?php
-// Confirmar, reagendar ou remarcar (depois de uma falta) — sempre com motivo obrigatório ao mudar
+// Confirmar, reagendar ou remarcar (depois de uma falta), sempre com motivo obrigatório ao mudar
 require __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/consultas.php';
 $u = exigir_perfil(['gestante']);
@@ -81,11 +81,11 @@ $titulo = $titulos[$modo];
 $base = '../';
 require __DIR__ . '/../includes/header.php';
 ?>
-<p><a href="index.php">← Voltar</a></p>
+<p class="migalha"><a href="index.php">Minha gestação</a> › <?= e($titulo) ?></p>
 <h1><?= e($titulo) ?></h1>
 
 <?php if ($modo === 'reagendar'): ?>
-  <p class="subtitulo">Consulta atual: <?= data_br($proxima['data_hora'], true) ?> — <?= e($g['unidade_nome']) ?></p>
+  <p class="subtitulo">Consulta atual: <?= data_br($proxima['data_hora'], true) ?>, em <?= e($g['unidade_nome']) ?></p>
 <?php elseif ($modo === 'remarcar'): ?>
   <p class="subtitulo">Você não foi à consulta de <?= data_br($falta['data_hora'], true) ?>. Tudo bem, vamos marcar de novo.</p>
 <?php endif; ?>
@@ -95,8 +95,9 @@ require __DIR__ . '/../includes/header.php';
 <?php if ($limite_atingido): ?>
   <div class="cartao">
     <p>Esta consulta já foi reagendada <?= LIMITE_REAGENDAMENTOS ?> vezes.</p>
-    <p>A sua equipe de saúde vai entrar em contato para combinar o melhor horário com você.</p>
+    <p>Para combinar um novo horário, fale direto com a sua unidade.</p>
   </div>
+  <?= card_contato_unidade(unidade_contato($pdo, (int) $g['unidade_id'])) ?>
 <?php else: ?>
 <form method="post" class="cartao" id="form-agenda">
   <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
@@ -120,7 +121,7 @@ require __DIR__ . '/../includes/header.php';
   <fieldset class="opcoes">
     <legend>Escolha um novo horário</legend>
     <?php if (!$livres): ?>
-      <p class="aviso">Não há horários livres nas próximas semanas. A sua equipe vai entrar em contato.</p>
+      <p class="aviso">Não há horários livres nas próximas semanas. Fale com a sua unidade pelo telefone ou WhatsApp que aparecem em "Minha gestação".</p>
     <?php endif; ?>
     <div class="horarios">
       <?php foreach ($livres as $h): ?>

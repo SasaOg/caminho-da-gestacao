@@ -1,5 +1,5 @@
 <?php
-// Visão da pessoa gestante: "Minha gestação" — resumo, próxima consulta e linha do tempo por trimestre
+// Visão da pessoa gestante: "Minha gestação": resumo, próxima consulta e linha do tempo por trimestre
 require __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/consultas.php';
 $u = exigir_perfil(['gestante']);
@@ -63,7 +63,7 @@ function situacao_exame(array $e, int $semanas): array {
     if ($e['status'] === 'agendado')  return ['ok', 'Agendado'];
     if ($semanas < $e['semana_inicio']) return ['neutra', 'Mais para frente'];
     if ($semanas <= $e['semana_fim'])   return ['atencao', 'É a hora de fazer'];
-    return ['prioridade', 'Ainda não feito — fale com a sua equipe'];
+    return ['prioridade', 'Ainda não feito. Fale com a sua equipe'];
 }
 
 $nomes_trimestre = [1 => '1º trimestre', 2 => '2º trimestre', 3 => '3º trimestre'];
@@ -76,7 +76,7 @@ $base = '../';
 require __DIR__ . '/../includes/header.php';
 ?>
 <h1>Olá, <?= e(nome_exibicao($u)) ?>!</h1>
-<p class="subtitulo">Sua unidade: <?= e($g['unidade_nome']) ?> — <?= e($g['municipio']) ?>/<?= e($g['uf']) ?></p>
+<p class="subtitulo">Sua unidade: <?= e($g['unidade_nome']) ?>, <?= e($g['municipio']) ?>/<?= e($g['uf']) ?></p>
 
 <?php
 // Mensagem depois de confirmar / reagendar / marcar
@@ -91,7 +91,7 @@ if (isset($mensagens[$ok])): ?>
   <?= card_apoio($_GET['motivo'] ?? '', $g['unidade_tipo'] === 'DSEI') ?>
 <?php endif; ?>
 
-<div class="grade">
+<div class="grade resumo" style="margin-bottom:16px">
   <div class="cartao"><div class="numero"><?= $semanas ?></div><div class="rotulo">semanas de gestação</div></div>
   <div class="cartao"><div class="numero"><?= $feitas ?> de 7</div><div class="rotulo">consultas mínimas feitas</div></div>
   <div class="cartao"><div class="numero"><?= data_br($dpp) ?></div><div class="rotulo">data provável do parto</div></div>
@@ -100,7 +100,7 @@ if (isset($mensagens[$ok])): ?>
 <div class="cartao">
   <h2 style="margin-top:0">Próxima consulta</h2>
   <?php if ($proxima): [$cls, $txt] = situacao_consulta($proxima); ?>
-    <p><strong><?= data_br($proxima['data_hora'], true) ?></strong> — <?= e($g['unidade_nome']) ?></p>
+    <p><strong><?= data_br($proxima['data_hora'], true) ?></strong>, em <?= e($g['unidade_nome']) ?></p>
     <span class="etiqueta <?= $cls ?>"><?= $txt ?></span>
     <div class="acoes">
       <?php if ($proxima['status'] === 'agendada'): ?>
@@ -117,6 +117,8 @@ if (isset($mensagens[$ok])): ?>
     <div class="acoes"><a class="botao" href="consulta.php">Marcar consulta</a></div>
   <?php endif; ?>
 </div>
+
+<?= card_contato_unidade(unidade_contato($pdo, (int) $g['unidade_id'])) ?>
 
 <h2>Seu caminho</h2>
 <div class="linha-tempo">
@@ -137,7 +139,7 @@ if (isset($mensagens[$ok])): ?>
         <h4>Consultas</h4>
         <ul class="itens">
         <?php foreach ($cs as $c): [$cls, $txt] = situacao_consulta($c); ?>
-          <li><span><?= (int) $c['numero'] ?>ª consulta — <?= data_br($c['data_hora'], true) ?></span>
+          <li><span><?= (int) $c['numero'] ?>ª consulta · <?= data_br($c['data_hora'], true) ?></span>
               <span class="etiqueta <?= $cls ?>"><?= $txt ?></span></li>
         <?php endforeach; ?>
         </ul>
