@@ -3,7 +3,7 @@
 // Agente vê o mínimo para a busca ativa; enfermagem vê também a parte clínica (LGPD).
 require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/indice.php';
-require __DIR__ . '/../includes/consultas.php';
+require_once __DIR__ . '/../includes/consultas.php';
 $u = exigir_perfil(['agente', 'enfermagem']);
 $clinico = $u['perfil'] === 'enfermagem';
 
