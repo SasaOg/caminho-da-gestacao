@@ -1,10 +1,11 @@
 <?php
 // Visão da pessoa gestante: "Minha gestação" — resumo, próxima consulta e linha do tempo por trimestre
 require __DIR__ . '/../includes/auth.php';
+require __DIR__ . '/../includes/consultas.php';
 $u = exigir_perfil(['gestante']);
 
 $st = $pdo->prepare(
-    'SELECT g.*, un.nome AS unidade_nome, un.municipio, un.uf
+    'SELECT g.*, un.nome AS unidade_nome, un.tipo AS unidade_tipo, un.municipio, un.uf
      FROM gestantes g JOIN unidades un ON un.id = g.unidade_id
      WHERE g.usuario_id = ?'
 );
@@ -77,6 +78,19 @@ require __DIR__ . '/../includes/header.php';
 <h1>Olá, <?= e(nome_exibicao($u)) ?>!</h1>
 <p class="subtitulo">Sua unidade: <?= e($g['unidade_nome']) ?> — <?= e($g['municipio']) ?>/<?= e($g['uf']) ?></p>
 
+<?php
+// Mensagem depois de confirmar / reagendar / marcar
+$mensagens = [
+    'confirmada' => 'Presença confirmada. Obrigada por avisar! A sua equipe já sabe que você vai.',
+    'reagendada' => 'Consulta reagendada e confirmada. O horário antigo ficou livre para outra pessoa.',
+    'marcada'    => 'Consulta marcada e confirmada. A sua equipe já foi avisada.',
+];
+$ok = $_GET['ok'] ?? '';
+if (isset($mensagens[$ok])): ?>
+  <p class="sucesso"><?= e($mensagens[$ok]) ?></p>
+  <?= card_apoio($_GET['motivo'] ?? '', $g['unidade_tipo'] === 'DSEI') ?>
+<?php endif; ?>
+
 <div class="grade">
   <div class="cartao"><div class="numero"><?= $semanas ?></div><div class="rotulo">semanas de gestação</div></div>
   <div class="cartao"><div class="numero"><?= $feitas ?> de 7</div><div class="rotulo">consultas mínimas feitas</div></div>
@@ -88,8 +102,19 @@ require __DIR__ . '/../includes/header.php';
   <?php if ($proxima): [$cls, $txt] = situacao_consulta($proxima); ?>
     <p><strong><?= data_br($proxima['data_hora'], true) ?></strong> — <?= e($g['unidade_nome']) ?></p>
     <span class="etiqueta <?= $cls ?>"><?= $txt ?></span>
+    <div class="acoes">
+      <?php if ($proxima['status'] === 'agendada'): ?>
+        <form method="post" action="consulta.php">
+          <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+          <input type="hidden" name="acao" value="confirmar">
+          <button class="botao" type="submit">Vou comparecer</button>
+        </form>
+      <?php endif; ?>
+      <a class="botao secundario" href="consulta.php">Preciso reagendar</a>
+    </div>
   <?php else: ?>
-    <p class="aviso">Você não tem consulta marcada. A sua equipe de saúde vai entrar em contato, ou você pode procurar a sua unidade.</p>
+    <p class="aviso">Você não tem consulta marcada.</p>
+    <div class="acoes"><a class="botao" href="consulta.php">Marcar consulta</a></div>
   <?php endif; ?>
 </div>
 
