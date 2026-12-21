@@ -4,6 +4,7 @@
 require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/indice.php';
 require_once __DIR__ . '/../includes/consultas.php';
+require_once __DIR__ . '/../includes/beneficios.php';
 $u = exigir_perfil(['agente', 'enfermagem']);
 $clinico = $u['perfil'] === 'enfermagem';
 
@@ -77,19 +78,21 @@ $status_txt = [
     'falta' => ['prioridade', 'Faltou'], 'reagendada' => ['neutra', 'Reagendada'], 'cancelada' => ['neutra', 'Cancelada'],
 ];
 $semanas = semanas_gestacao($g['dum']);
+// Motivos já relatados (reagendamentos, faltas e contatos) alimentam as orientações
+$motivos_relatados = array_values(array_unique(array_filter(array_merge(
+    array_column($consultas, 'motivo_reagendamento'), array_column($contatos, 'motivo_relatado')))));
+$beneficios = beneficios_para($g + ['unidade_tipo' => $unidade['tipo']], $motivos_relatados);
 
 $titulo = nome_gestante($g);
 $base = '../';
 require __DIR__ . '/../includes/header.php';
-$racas = ['branca' => 'Branca', 'preta' => 'Preta', 'parda' => 'Parda', 'amarela' => 'Amarela', 'indigena' => 'Indígena'];
-$escol = ['sem_escolaridade' => 'Sem escolaridade', 'fundamental' => 'Ensino fundamental', 'medio' => 'Ensino médio', 'superior' => 'Ensino superior'];
 ?>
 <p class="migalha"><a href="index.php">Painel da equipe</a> › Ficha da pessoa gestante</p>
 <div class="cabecalho-pagina">
   <div>
     <h1><?= e(nome_gestante($g)) ?></h1>
     <div class="meta">
-      <?php if ($g['nome_social']): ?><span>Nome social</span><?php endif; ?>
+      <?php if ($g['nome_social']): ?><span class="etiqueta azul">Nome social</span><?php endif; ?>
       <span><strong><?= idade($g['data_nascimento']) ?></strong> anos</span>
       <span><strong><?= $semanas ?></strong> semanas de gestação</span>
       <span><strong><?= (int) $g['feitas'] ?></strong> consulta(s) realizada(s)</span>
@@ -101,7 +104,7 @@ $escol = ['sem_escolaridade' => 'Sem escolaridade', 'fundamental' => 'Ensino fun
 
 <?php if (isset($_GET['registrado'])): ?>
   <p class="sucesso">Contato registrado com sucesso.</p>
-  <?php if (!empty($_GET['motivo']) && ($apoio = card_apoio($_GET['motivo'], $indigena, true))): ?>
+  <?php if (!empty($_GET['motivo']) && ($apoio = card_apoio($_GET['motivo'], $indigena, true, $unidade))): ?>
     <p class="rotulo">Orientações de apoio que podem ser compartilhadas com <?= e(nome_gestante($g)) ?>:</p>
     <?= $apoio ?>
   <?php endif; ?>
@@ -132,9 +135,39 @@ $escol = ['sem_escolaridade' => 'Sem escolaridade', 'fundamental' => 'Ensino fun
         <dt>Endereço</dt><dd><?= e($g['endereco']) ?>, <?= e($g['bairro']) ?></dd>
         <dt>Próxima consulta</dt><dd><strong><?= $indice['proxima'] ? data_br($indice['proxima'], true) : 'Não marcada' ?></strong></dd>
       </dl>
-      <?php if (isset(TEXTO_APOIO_SOCIAL[$g['sinal_apoio_social']])): ?>
-        <p class="aviso" style="margin:12px 0 0"><?= e(TEXTO_APOIO_SOCIAL[$g['sinal_apoio_social']]) ?></p>
-      <?php endif; ?>
+    </div>
+  </section>
+</div>
+
+<div class="grade-2">
+  <section class="painel">
+    <div class="painel-titulo"><h2>Informações da pessoa gestante</h2><span class="rotulo">Autodeclaradas</span></div>
+    <div class="painel-corpo">
+      <dl class="dados">
+        <?php if ($g['nome_social'] && $clinico): ?><dt>Nome de registro</dt><dd><?= e($g['nome']) ?> <span class="rotulo">(usar só em documentos)</span></dd><?php endif; ?>
+        <dt>Identidade de gênero</dt><dd><?= e(rotulo_identidade($g['identidade_genero'])) ?></dd>
+        <dt>Raça/cor</dt><dd><?= e(RACAS[$g['raca_cor']] ?? 'Não informado') ?></dd>
+        <dt>Escolaridade</dt><dd><?= e(ESCOLARIDADE[$g['escolaridade']] ?? 'Não informado') ?></dd>
+        <dt>Trabalho</dt><dd><?= e(TRABALHO[$g['trabalho']] ?? 'Não informado') ?></dd>
+        <dt>Cadastro Único</dt><dd><?= $g['cadunico'] ? 'Sim' : 'Não' ?></dd>
+        <dt>Bolsa Família</dt><dd><?= $g['bolsa_familia'] ? 'Sim' : 'Não' ?></dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="painel">
+    <div class="painel-titulo"><h2>Benefícios e direitos para orientar</h2><a class="rotulo" href="programas.php">Ver todos os programas</a></div>
+    <div class="painel-corpo">
+      <?php if (!$beneficios): ?><p class="rotulo" style="margin:0">Nenhuma orientação específica indicada pelos dados cadastrados.</p><?php endif; ?>
+      <ul class="beneficios">
+        <?php foreach ($beneficios as [$ancora, $titulo_b, $por_que, $como]): ?>
+          <li>
+            <strong><?= e($titulo_b) ?></strong>
+            <span class="por-que">Por que aparece: <?= e($por_que) ?></span>
+            <span><?= e($como) ?> <a href="programas.php#<?= $ancora ?>">Detalhes</a></span>
+          </li>
+        <?php endforeach; ?>
+      </ul>
     </div>
   </section>
 </div>
@@ -211,7 +244,7 @@ $escol = ['sem_escolaridade' => 'Sem escolaridade', 'fundamental' => 'Ensino fun
 </div>
 
 <?php if ($clinico): ?>
-<div class="grade-2">
+<div>
   <section class="painel">
     <div class="painel-titulo"><h2>Exames de rotina</h2><span class="rotulo">Visível apenas para enfermagem e medicina</span></div>
     <div class="tabela-rolagem"><table>
@@ -226,16 +259,6 @@ $escol = ['sem_escolaridade' => 'Sem escolaridade', 'fundamental' => 'Ensino fun
       <?php endforeach; ?>
       </tbody>
     </table></div>
-  </section>
-  <section class="painel">
-    <div class="painel-titulo"><h2>Dados para equidade</h2><span class="rotulo">Autodeclarados</span></div>
-    <div class="painel-corpo">
-      <dl class="dados">
-        <dt>Raça/cor</dt><dd><?= e($racas[$g['raca_cor']] ?? 'Não informado') ?></dd>
-        <dt>Escolaridade</dt><dd><?= e($escol[$g['escolaridade']] ?? 'Não informado') ?></dd>
-        <?php if ($g['identidade_genero']): ?><dt>Identidade de gênero</dt><dd><?= e($g['identidade_genero']) ?></dd><?php endif; ?>
-      </dl>
-    </div>
   </section>
 </div>
 <?php endif; ?>
