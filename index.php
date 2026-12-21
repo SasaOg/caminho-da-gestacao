@@ -26,6 +26,27 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <section class="home-bloco">
+  <h2>Por que o pré-natal importa</h2>
+  <div class="dados-home">
+    <div class="dado-home">
+      <strong>3 em cada 4</strong>
+      <p>mortes de bebês no primeiro mês de vida no Brasil poderiam ter sido evitadas (2020 a 2023). A maior parte tem causas que uma boa atenção durante a gestação ajuda a evitar.</p>
+      <span class="rotulo">Fonte: Faria e Limongi, Epidemiologia e Serviços de Saúde, 2026 (dados do SIM e do SINASC).</span>
+    </div>
+    <div class="dado-home">
+      <strong>9 em cada 10</strong>
+      <p>mortes maternas são evitáveis. Em 2024, foram 1.347 mortes ligadas à gestação, ao parto e ao pós-parto no Brasil.</p>
+      <span class="rotulo">Fontes: Organização Pan-Americana da Saúde (OPAS); Sistema de Informações sobre Mortalidade (SIM), Ministério da Saúde.</span>
+    </div>
+    <div class="dado-home">
+      <strong>132,4</strong>
+      <p>mortes maternas por 100 mil nascidos vivos em Roraima em 2024, a maior do país e mais que o dobro da média nacional (56,4). Roraima também tem a menor proporção de pré-natal completo, e é por onde o piloto começa.</p>
+      <span class="rotulo">Fonte: Sistema de Informações sobre Mortalidade (SIM), Ministério da Saúde.</span>
+    </div>
+  </div>
+</section>
+
+<section class="home-bloco">
   <h2>Como funciona</h2>
   <ol class="passos">
     <li><strong>Lembra e confirma.</strong> Lembretes automáticos 7 dias antes, 3 dias antes e no dia, por WhatsApp e e-mail. A pessoa confirma com um toque ou reagenda sozinha.</li>
