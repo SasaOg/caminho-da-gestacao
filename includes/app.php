@@ -35,3 +35,16 @@ function token_consulta(PDO $pdo, int $consulta_id): string {
 function link_confirmar(PDO $pdo, int $consulta_id): string {
     return APP_URL . '/confirmar.php?c=' . $consulta_id . '&t=' . token_consulta($pdo, $consulta_id);
 }
+
+// Mostra só o começo do e-mail (ex.: ca***@gmail.com) — para telas que outras pessoas podem ver
+function mascarar_email(?string $email): string {
+    if (!$email || strpos($email, '@') === false) return '—';
+    [$nome, $dominio] = explode('@', $email, 2);
+    return mb_substr($nome, 0, 2) . '***@' . $dominio;
+}
+
+// Mostra só os 4 últimos dígitos do telefone (ex.: (**) *****-1234)
+function mascarar_telefone(?string $tel): string {
+    $d = preg_replace('/\D/', '', (string) $tel);
+    return strlen($d) >= 4 ? '(**) *****-' . substr($d, -4) : '—';
+}
