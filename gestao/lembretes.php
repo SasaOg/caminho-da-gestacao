@@ -43,8 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $base_l = ['nome' => $p['nome'], 'nome_social' => $p['nome_social'], 'unidade_id' => $p['unidade_id']];
                 $m = $proxima
-                    ? texto_lembrete($pdo, $_POST['tipo'] ?? 'd7', $base_l + ['consulta_id' => $proxima['id'], 'numero' => $proxima['numero'], 'data_hora' => $proxima['data_hora']])
-                    : texto_falta($pdo, $base_l + ['consulta_id' => $falta['id'], 'data_hora' => $falta['data_hora']]);
+                    ? texto_lembrete($pdo, $_POST['tipo'] ?? 'd7', $base_l + ['consulta_id' => $proxima['id'], 'numero' => $proxima['numero'], 'tipo' => $proxima['tipo'], 'data_hora' => $proxima['data_hora']])
+                    : texto_falta($pdo, $base_l + ['consulta_id' => $falta['id'], 'tipo' => $falta['tipo'], 'data_hora' => $falta['data_hora']]);
                 if ($p['mensagem_discreta']) $m = mensagem_discreta($m);
                 $r = enviar_email($pdo, $p['email'], $m, primeiro_nome($p['nome'], $p['nome_social']), true);
                 $aviso = !$r ? 'Configure antes o e-mail da apresentação.'
@@ -238,5 +238,5 @@ require __DIR__ . '/../includes/header.php';
 </details>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script>try { new QRCode(document.getElementById('qrcode'), { text: <?= json_encode(APP_URL . '/demo/') ?>, width: 150, height: 150, colorDark: '#123e6e' }); } catch (e) {}</script>
+<script>try { new QRCode(document.getElementById('qrcode'), { text: <?= json_encode(APP_URL . '/demo/') ?>, width: 150, height: 150, colorDark: '#3b2560' }); } catch (e) {}</script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

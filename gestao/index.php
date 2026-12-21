@@ -5,6 +5,7 @@ require __DIR__ . '/../includes/indice.php';
 require __DIR__ . '/../includes/graficos.php';
 require_once __DIR__ . '/../includes/beneficios.php';
 require_once __DIR__ . '/../includes/sinasc.php';
+require_once __DIR__ . '/../includes/puerperio.php';
 $u = exigir_perfil(['gestao']);
 
 // Uma linha por unidade, com os indicadores já calculados
@@ -115,6 +116,15 @@ foreach ($mot_unidade as $nome_un => $vals) {
     $tot = array_sum($vals); arsort($vals); $m = array_key_first($vals);
     if ($tot >= 3 && isset(ACOES_BARREIRA[$m]) && $vals[$m] / $tot >= 0.5) $barreiras[] = [$nome_un, TEXTO_MOTIVO_CURTO[$m], $vals[$m], $tot, ACOES_BARREIRA[$m]];
 }
+// --- Puerpério (até 42 dias depois do parto)
+$puerp = ['total' => 0, 'visita' => 0, 'consulta' => 0, 'marcada' => 0];
+foreach ($pdo->query("SELECT * FROM gestantes WHERE situacao = 'puerperio' AND data_parto >= CURDATE() - INTERVAL " . PUERPERIO_DIAS . " DAY") as $p) {
+    $sp = situacao_puerperio($pdo, $p);
+    $puerp['total']++;
+    if ($sp['visita']) $puerp['visita']++;
+    if ($sp['consulta'] && $sp['consulta']['status'] === 'realizada') $puerp['consulta']++;
+    elseif ($sp['consulta'] && in_array($sp['consulta']['status'], ['agendada', 'confirmada'], true)) $puerp['marcada']++;
+}
 $pequeno = fn(int $n) => $n > 0 && $n < 5 ? '&lt; 5' : (string) $n;   // não expõe grupos muito pequenos
 $plural = fn(int $n, string $um, string $varios) => $n . ' ' . ($n === 1 ? $um : $varios);
 
@@ -195,6 +205,17 @@ require __DIR__ . '/../includes/header.php';
         <div class="medidor" aria-hidden="true"><span style="width:<?= $p ?>%"></span></div>
         <div class="rotulo"><?= $num ?> de <?= $den ?>. <?= e($nota) ?></div>
       </div>
+    <?php endforeach; ?>
+  </div>
+</section>
+
+<section class="painel">
+  <div class="painel-titulo"><h2>Puerpério</h2><span class="rotulo">Até 42 dias depois do parto: visita domiciliar na primeira semana e consulta do puerpério</span></div>
+  <div class="resultados">
+    <div class="resultado"><div class="valor"><?= $puerp['total'] ?></div><div class="descricao">Pessoas no puerpério agora</div></div>
+    <?php foreach ([['Com visita domiciliar feita', $puerp['visita']], ['Com consulta do puerpério feita', $puerp['consulta']], ['Com consulta do puerpério marcada', $puerp['marcada']]] as [$rot, $n]): $p = $puerp['total'] ? round(100 * $n / $puerp['total']) : 0; ?>
+      <div class="resultado"><div class="valor"><?= $p ?>%</div><div class="descricao"><?= e($rot) ?></div>
+        <div class="medidor" aria-hidden="true"><span style="width:<?= $p ?>%"></span></div><div class="rotulo">Entre as pessoas no puerpério agora.</div></div>
     <?php endforeach; ?>
   </div>
 </section>
