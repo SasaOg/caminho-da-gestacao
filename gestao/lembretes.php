@@ -108,16 +108,16 @@ require __DIR__ . '/../includes/header.php';
 <section class="painel">
   <div class="painel-titulo"><h2>Últimos envios</h2><span class="rotulo">Sem dados pessoais: apenas unidade, data da consulta, etapa e canal</span></div>
   <div class="tabela-rolagem">
-  <table>
+  <table class="cartoes">
     <thead><tr><th>Enviado em</th><th>Unidade</th><th>Consulta</th><th>Etapa</th><th>Canal</th><th>Situação</th></tr></thead>
     <tbody>
     <?php foreach ($historico as $h): [$cls, $txt] = situacao_envio($h); ?>
       <tr>
-        <td><?= data_br($h['enviado_em'], true) ?></td>
-        <td><?= e($h['unidade']) ?></td>
-        <td><?= data_br($h['data_hora'], true) ?></td>
-        <td><?= NOMES_TIPO[$h['tipo']] ?></td>
-        <td><?= NOMES_CANAL[$h['canal']] ?? e($h['canal']) ?></td>
+        <td data-rotulo="Enviado em"><?= data_br($h['enviado_em'], true) ?></td>
+        <td data-rotulo="Unidade"><?= e($h['unidade']) ?></td>
+        <td data-rotulo="Consulta"><?= data_br($h['data_hora'], true) ?></td>
+        <td data-rotulo="Etapa"><?= NOMES_TIPO[$h['tipo']] ?></td>
+        <td data-rotulo="Canal"><?= NOMES_CANAL[$h['canal']] ?? e($h['canal']) ?></td>
         <td><span class="etiqueta <?= $cls ?>"><?= $txt ?></span></td>
       </tr>
     <?php endforeach; ?>

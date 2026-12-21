@@ -120,7 +120,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="mapa-caixa">
       <?= mapa_brasil(SINASC_SEM_7_CONSULTAS, $dicas_uf, array_keys($por_uf), 8) ?>
       <?= legenda_escala(8, 43) ?>
-      <p class="rotulo" style="text-align:center;margin:4px 0 0">Nascidos vivos sem as 7 consultas de pré-natal recomendadas. Contorno escuro: estados do piloto.</p>
+      <p class="rotulo" style="text-align:center;margin:4px 0 0">Cor: nascidos vivos sem as 7 consultas de pré-natal recomendadas (quanto mais escuro, pior).<br><span class="chave-piloto"></span>Contorno amarelo: estados onde o piloto começa.</p>
     </div>
     <div>
       <h3 class="subtitulo-painel">Por que estes estados</h3>
