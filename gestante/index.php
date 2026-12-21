@@ -78,6 +78,16 @@ require __DIR__ . '/../includes/header.php';
 <h1>Olá, <?= e(nome_exibicao($u)) ?>!</h1>
 <p class="subtitulo">Sua unidade: <?= e($g['unidade_nome']) ?>, <?= e($g['municipio']) ?>/<?= e($g['uf']) ?></p>
 
+<?php if ($g['situacao'] !== 'acompanhamento'): ?>
+  <div class="cartao">
+    <h2 style="margin-top:0">Acompanhamento encerrado</h2>
+    <p>O seu acompanhamento do pré-natal nesta unidade foi encerrado pela equipe, e os lembretes foram pausados.
+       Se tiver qualquer dúvida, ou se isso não estiver certo, fale com a sua unidade.</p>
+  </div>
+  <?= card_contato_unidade(unidade_contato($pdo, (int) $g['unidade_id'])) ?>
+  <?php require __DIR__ . '/../includes/footer.php'; exit; ?>
+<?php endif; ?>
+
 <?php
 // Mensagem depois de confirmar / reagendar / marcar
 $mensagens = [
