@@ -378,7 +378,7 @@ INSERT INTO consultas (gestante_id, numero, data_hora, status, motivo_reagendame
 (17, 2, DATE_ADD(CURDATE(), INTERVAL 5 DAY)   + INTERVAL 10 HOUR, 'agendada',  NULL);
 
 -- ---------------------------------------------------------------------
--- Mais pessoas gestantes: 100 no total, em 6 unidades e 5 regiões.
+-- Mais pessoas gestantes: 100 nesta parte, em 6 unidades e 5 regiões (mais 20 no Amapá e no Acre, adiante).
 -- Estados do piloto: o de pior proporção de nascidos vivos sem 7 consultas de
 -- pré-natal em cada região (SINASC 2025): RR, MA, ES, RS e GO (empatado com o DF).
 -- Inclui 5 pessoas trans ou não binárias, uma por região, e indígenas que vivem na cidade.
@@ -936,6 +936,159 @@ INSERT INTO contatos_busca_ativa (gestante_id, usuario_id, tipo, resultado, moti
 (92, 6, 'ligacao', 'reagendou', 'outros', NULL, DATE_SUB(NOW(), INTERVAL 8 DAY)),
 (57, 7, 'ligacao', 'nao_encontrada', NULL, NULL, DATE_SUB(NOW(), INTERVAL 6 DAY)),
 (98, 7, 'ligacao', 'reagendou', 'horario', NULL, DATE_SUB(NOW(), INTERVAL 6 DAY));
+
+
+-- ---------------------------------------------------------------------
+-- Norte ampliado: Amapá e Acre, o 2º e o 3º estados com maior proporção de nascidos vivos
+-- sem 7 consultas de pré-natal (SINASC 2025: AP 39,7%, AC 37,9%; Roraima é o 1º, com 43,0%).
+-- Idade e raça/cor calibradas pelo SINASC 2025 de cada estado. Pessoas e endereços fictícios.
+-- ---------------------------------------------------------------------
+INSERT INTO unidades (id, nome, tipo, municipio, uf, regiao, telefone, whatsapp, endereco, horario) VALUES
+(7, 'UBS Beira-Rio',      'UBS', 'Macapá',     'AP', 'Norte', '(96) 3000-0707', '(96) 90000-7007', 'Avenida das Ressacas, 120, Beira-Rio',     'Segunda a sexta, das 7h às 17h'),
+(8, 'UBS Seringal Novo',  'UBS', 'Rio Branco', 'AC', 'Norte', '(68) 3000-0808', '(68) 90000-8008', 'Rua da Castanheira, 400, Seringal Novo', 'Segunda a sexta, das 7h às 17h');
+
+INSERT INTO usuarios (id, nome, nome_social, email, senha_hash, perfil, unidade_id, microarea) VALUES
+(40, 'Regina Távora',     NULL, 'enfermagem-macapa@demo.com',     @h, 'enfermagem', 7, NULL),
+(41, 'Edivaldo Pinheiro', NULL, 'agente10@demo.com',              @h, 'agente',     7, 'MA-01'),
+(42, 'Marlúcia Dias',     NULL, 'agente11@demo.com',              @h, 'agente',     7, 'MA-02'),
+(43, 'Fátima Albuquerque',NULL, 'enfermagem-riobranco@demo.com',  @h, 'enfermagem', 8, NULL),
+(44, 'Josué Bezerra',     NULL, 'agente12@demo.com',              @h, 'agente',     8, 'MA-01'),
+(45, 'Neide Batista',     NULL, 'agente13@demo.com',              @h, 'agente',     8, 'MA-02');
+
+INSERT INTO usuarios (id, nome, nome_social, email, senha_hash, perfil, unidade_id, microarea) VALUES
+(201, 'Rosiane Picanço', NULL, 'rosiane.picanco@demo.com', @h, 'gestante', NULL, NULL),
+(202, 'Elisângela Ramos', NULL, 'elisangela.ramos@demo.com', @h, 'gestante', NULL, NULL),
+(203, 'Cleide Monteiro', NULL, 'cleide.monteiro@demo.com', @h, 'gestante', NULL, NULL),
+(204, 'Tatiana Brito', NULL, 'tatiana.brito@demo.com', @h, 'gestante', NULL, NULL),
+(205, 'Josiane Barbosa', NULL, 'josiane.barbosa@demo.com', @h, 'gestante', NULL, NULL),
+(206, 'Marinete Souza', NULL, 'marinete.souza@demo.com', @h, 'gestante', NULL, NULL),
+(207, 'Kelen Amoras', NULL, 'kelen.amoras@demo.com', @h, 'gestante', NULL, NULL),
+(208, 'Lidiane Gemaque', NULL, 'lidiane.gemaque@demo.com', @h, 'gestante', NULL, NULL),
+(209, 'Fabíola Cardoso', NULL, 'fabiola.cardoso@demo.com', @h, 'gestante', NULL, NULL),
+(210, 'Sandra Lobato', NULL, 'sandra.lobato@demo.com', @h, 'gestante', NULL, NULL),
+(211, 'Antônia Maia', NULL, 'antonia.maia@demo.com', @h, 'gestante', NULL, NULL),
+(212, 'Lucinéia Farias', NULL, 'lucineia.farias@demo.com', @h, 'gestante', NULL, NULL),
+(213, 'Inara Silva', NULL, 'inara.silva@demo.com', @h, 'gestante', NULL, NULL),
+(214, 'Edinéia Rocha', NULL, 'edineia.rocha@demo.com', @h, 'gestante', NULL, NULL),
+(215, 'Gleice Brasil', NULL, 'gleice.brasil@demo.com', @h, 'gestante', NULL, NULL),
+(216, 'Eduarda Lima', NULL, 'eduarda.lima@demo.com', @h, 'gestante', NULL, NULL),
+(217, 'Cristina Macedo', NULL, 'cristina.macedo@demo.com', @h, 'gestante', NULL, NULL),
+(218, 'Daniele Oliveira', NULL, 'daniele.oliveira@demo.com', @h, 'gestante', NULL, NULL),
+(219, 'Joseane Lopes', NULL, 'joseane.lopes@demo.com', @h, 'gestante', NULL, NULL),
+(220, 'Silvana Nascimento', NULL, 'silvana.nascimento@demo.com', @h, 'gestante', NULL, NULL);
+
+INSERT INTO gestantes
+(id, usuario_id, unidade_id, telefone, endereco, bairro, microarea, data_nascimento, dum, raca_cor, escolaridade, identidade_genero, trabalho, cadunico, bolsa_familia) VALUES
+(101, 201, 7, '(96) 90000-0101', 'Travessa Marabaixo, 438', 'Beira-Rio', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 24 YEAR), DATE_SUB(CURDATE(), INTERVAL 21 WEEK), 'parda', 'medio', 'mulher cis', 'informal', 1, 1),
+(102, 202, 7, NULL, 'Comunidade ribeirinha, acesso só de barco', 'Beira-Rio', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 17 YEAR), DATE_SUB(CURDATE(), INTERVAL 15 WEEK), 'parda', 'fundamental', 'mulher cis', 'estudante', 1, 1),
+(103, 203, 7, '(96) 90000-0103', 'Avenida das Ressacas, 837', 'Beira-Rio', 'MA-02', DATE_SUB(CURDATE(), INTERVAL 36 YEAR), DATE_SUB(CURDATE(), INTERVAL 30 WEEK), 'preta', 'medio', 'mulher cis', 'domestica', 1, 0),
+(104, 204, 7, '(96) 90000-0104', 'Rua do Açaí, 24', 'Beira-Rio', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 27 YEAR), DATE_SUB(CURDATE(), INTERVAL 12 WEEK), 'branca', 'superior', 'mulher cis', 'clt', 0, 0),
+(105, 205, 7, '(96) 90000-0105', 'Avenida das Ressacas, 80', 'Beira-Rio', 'MA-02', DATE_SUB(CURDATE(), INTERVAL 22 YEAR), DATE_SUB(CURDATE(), INTERVAL 26 WEEK), 'parda', 'medio', 'mulher cis', 'informal', 1, 1),
+(106, 206, 7, '(96) 90000-0106', 'Rua do Açaí, 457', 'Beira-Rio', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 19 YEAR), DATE_SUB(CURDATE(), INTERVAL 9 WEEK), 'parda', 'fundamental', 'mulher cis', 'desempregada', 1, 1),
+(107, 207, 7, '(96) 90000-0107', 'Avenida das Ressacas, 640', 'Beira-Rio', 'MA-02', DATE_SUB(CURDATE(), INTERVAL 30 YEAR), DATE_SUB(CURDATE(), INTERVAL 33 WEEK), 'parda', 'medio', 'mulher cis', 'clt', 0, 0),
+(108, 208, 7, '(96) 90000-0108', 'Rua do Açaí, 168', 'Beira-Rio', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 28 YEAR), DATE_SUB(CURDATE(), INTERVAL 18 WEEK), 'parda', 'fundamental', 'mulher cis', 'informal', 1, 0),
+(109, 209, 7, '(96) 90000-0109', 'Rua do Açaí, 838', 'Beira-Rio', 'MA-02', DATE_SUB(CURDATE(), INTERVAL 32 YEAR), DATE_SUB(CURDATE(), INTERVAL 23 WEEK), 'parda', 'superior', 'mulher cis', 'clt', 0, 0),
+(110, 210, 7, '(96) 90000-0110', 'Rua do Equinócio, 420', 'Beira-Rio', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 25 YEAR), DATE_SUB(CURDATE(), INTERVAL 35 WEEK), 'parda', 'medio', 'mulher cis', 'mei_autonoma', 0, 0),
+(111, 211, 8, '(68) 90000-0111', 'Rua do Seringueiro, 699', 'Seringal Novo', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 25 YEAR), DATE_SUB(CURDATE(), INTERVAL 22 WEEK), 'parda', 'medio', 'mulher cis', 'informal', 1, 1),
+(112, 212, 8, '(68) 90000-0112', 'Rua do Buriti, 582', 'Seringal Novo', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 18 YEAR), DATE_SUB(CURDATE(), INTERVAL 17 WEEK), 'parda', 'fundamental', 'mulher cis', 'estudante', 1, 1),
+(113, 213, 8, '(68) 90000-0113', 'Rua do Seringueiro, 359', 'Seringal Novo', 'MA-02', DATE_SUB(CURDATE(), INTERVAL 23 YEAR), DATE_SUB(CURDATE(), INTERVAL 20 WEEK), 'indigena', 'medio', 'mulher cis', 'informal', 1, 1),
+(114, 214, 8, NULL, 'Ramal 7, zona rural', 'Seringal Novo', 'MA-02', DATE_SUB(CURDATE(), INTERVAL 37 YEAR), DATE_SUB(CURDATE(), INTERVAL 29 WEEK), 'parda', 'fundamental', 'mulher cis', 'nao_trabalha', 1, 1),
+(115, 215, 8, '(68) 90000-0115', 'Rua do Buriti, 335', 'Seringal Novo', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 29 YEAR), DATE_SUB(CURDATE(), INTERVAL 14 WEEK), 'branca', 'superior', 'mulher cis', 'clt', 0, 0),
+(116, 216, 8, '(68) 90000-0116', 'Travessa Samaúma, 37', 'Seringal Novo', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 16 YEAR), DATE_SUB(CURDATE(), INTERVAL 11 WEEK), 'parda', 'fundamental', 'mulher cis', 'estudante', 1, 1),
+(117, 217, 8, '(68) 90000-0117', 'Rua da Castanheira, 172', 'Seringal Novo', 'MA-02', DATE_SUB(CURDATE(), INTERVAL 31 YEAR), DATE_SUB(CURDATE(), INTERVAL 32 WEEK), 'parda', 'medio', 'mulher cis', 'clt', 0, 0),
+(118, 218, 8, '(68) 90000-0118', 'Rua do Seringueiro, 595', 'Seringal Novo', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 27 YEAR), DATE_SUB(CURDATE(), INTERVAL 25 WEEK), 'parda', 'medio', 'mulher cis', 'domestica', 1, 0),
+(119, 219, 8, '(68) 90000-0119', 'Rua da Castanheira, 195', 'Seringal Novo', 'MA-02', DATE_SUB(CURDATE(), INTERVAL 22 YEAR), DATE_SUB(CURDATE(), INTERVAL 8 WEEK), 'parda', 'medio', 'mulher cis', 'informal', 1, 0),
+(120, 220, 8, '(68) 90000-0120', 'Rua do Seringueiro, 651', 'Seringal Novo', 'MA-01', DATE_SUB(CURDATE(), INTERVAL 33 YEAR), DATE_SUB(CURDATE(), INTERVAL 19 WEEK), 'parda', 'superior', 'mulher cis', 'mei_autonoma', 0, 0);
+
+INSERT INTO consultas (gestante_id, numero, data_hora, status, motivo_reagendamento) VALUES
+(101, 1, DATE_SUB(CURDATE(), INTERVAL 76 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(101, 2, DATE_SUB(CURDATE(), INTERVAL 49 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(101, 3, DATE_SUB(CURDATE(), INTERVAL 20 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(101, 4, DATE_ADD(CURDATE(), INTERVAL 5 DAY) + INTERVAL 11 HOUR, 'confirmada', NULL),
+(102, 1, DATE_SUB(CURDATE(), INTERVAL 20 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(102, 2, DATE_SUB(CURDATE(), INTERVAL 6 DAY) + INTERVAL 16 HOUR, 'falta', NULL),
+(103, 1, DATE_SUB(CURDATE(), INTERVAL 131 DAY) + INTERVAL 13 HOUR, 'realizada', NULL),
+(103, 2, DATE_SUB(CURDATE(), INTERVAL 106 DAY) + INTERVAL 13 HOUR, 'realizada', NULL),
+(103, 3, DATE_SUB(CURDATE(), INTERVAL 75 DAY) + INTERVAL 13 HOUR, 'realizada', NULL),
+(103, 4, DATE_SUB(CURDATE(), INTERVAL 47 DAY) + INTERVAL 13 HOUR, 'realizada', NULL),
+(103, 5, DATE_SUB(CURDATE(), INTERVAL 29 DAY) + INTERVAL 13 HOUR, 'reagendada', 'trabalho'),
+(103, 5, DATE_SUB(CURDATE(), INTERVAL 22 DAY) + INTERVAL 13 HOUR, 'realizada', NULL),
+(103, 6, DATE_ADD(CURDATE(), INTERVAL 8 DAY) + INTERVAL 13 HOUR, 'agendada', NULL),
+(104, 1, DATE_SUB(CURDATE(), INTERVAL 21 DAY) + INTERVAL 8 HOUR, 'realizada', NULL),
+(104, 2, DATE_ADD(CURDATE(), INTERVAL 9 DAY) + INTERVAL 8 HOUR, 'agendada', NULL),
+(105, 1, DATE_SUB(CURDATE(), INTERVAL 99 DAY) + INTERVAL 9 HOUR, 'realizada', NULL),
+(105, 2, DATE_SUB(CURDATE(), INTERVAL 71 DAY) + INTERVAL 9 HOUR, 'realizada', NULL),
+(105, 3, DATE_SUB(CURDATE(), INTERVAL 43 DAY) + INTERVAL 9 HOUR, 'realizada', NULL),
+(105, 4, DATE_SUB(CURDATE(), INTERVAL 10 DAY) + INTERVAL 9 HOUR, 'falta', NULL),
+(105, 5, DATE_ADD(CURDATE(), INTERVAL 9 DAY) + INTERVAL 9 HOUR, 'confirmada', NULL),
+(106, 1, DATE_ADD(CURDATE(), INTERVAL 4 DAY) + INTERVAL 10 HOUR, 'agendada', NULL),
+(107, 1, DATE_SUB(CURDATE(), INTERVAL 160 DAY) + INTERVAL 14 HOUR, 'realizada', NULL),
+(107, 2, DATE_SUB(CURDATE(), INTERVAL 135 DAY) + INTERVAL 14 HOUR, 'realizada', NULL),
+(107, 3, DATE_SUB(CURDATE(), INTERVAL 105 DAY) + INTERVAL 14 HOUR, 'realizada', NULL),
+(107, 4, DATE_SUB(CURDATE(), INTERVAL 75 DAY) + INTERVAL 14 HOUR, 'realizada', NULL),
+(107, 5, DATE_SUB(CURDATE(), INTERVAL 48 DAY) + INTERVAL 14 HOUR, 'realizada', NULL),
+(107, 6, DATE_SUB(CURDATE(), INTERVAL 23 DAY) + INTERVAL 14 HOUR, 'realizada', NULL),
+(107, 7, DATE_SUB(CURDATE(), INTERVAL 7 DAY) + INTERVAL 14 HOUR, 'realizada', NULL),
+(107, 8, DATE_ADD(CURDATE(), INTERVAL 3 DAY) + INTERVAL 14 HOUR, 'confirmada', NULL),
+(108, 1, DATE_SUB(CURDATE(), INTERVAL 30 DAY) + INTERVAL 15 HOUR, 'realizada', NULL),
+(108, 2, DATE_SUB(CURDATE(), INTERVAL 13 DAY) + INTERVAL 15 HOUR, 'reagendada', 'horario'),
+(108, 2, DATE_SUB(CURDATE(), INTERVAL 5 DAY) + INTERVAL 15 HOUR, 'falta', NULL),
+(109, 1, DATE_SUB(CURDATE(), INTERVAL 100 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(109, 2, DATE_SUB(CURDATE(), INTERVAL 69 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(109, 3, DATE_SUB(CURDATE(), INTERVAL 43 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(109, 4, DATE_SUB(CURDATE(), INTERVAL 12 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(109, 5, DATE_ADD(CURDATE(), INTERVAL 12 DAY) + INTERVAL 11 HOUR, 'agendada', NULL),
+(110, 1, DATE_SUB(CURDATE(), INTERVAL 174 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(110, 2, DATE_SUB(CURDATE(), INTERVAL 148 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(110, 3, DATE_SUB(CURDATE(), INTERVAL 120 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(110, 4, DATE_SUB(CURDATE(), INTERVAL 93 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(110, 5, DATE_SUB(CURDATE(), INTERVAL 62 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(110, 6, DATE_SUB(CURDATE(), INTERVAL 36 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(110, 7, DATE_SUB(CURDATE(), INTERVAL 23 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(110, 8, DATE_SUB(CURDATE(), INTERVAL 8 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(110, 9, DATE_ADD(CURDATE(), INTERVAL 7 DAY) + INTERVAL 16 HOUR, 'confirmada', NULL),
+(111, 1, DATE_SUB(CURDATE(), INTERVAL 75 DAY) + INTERVAL 13 HOUR, 'realizada', NULL),
+(111, 2, DATE_SUB(CURDATE(), INTERVAL 51 DAY) + INTERVAL 13 HOUR, 'realizada', NULL),
+(111, 3, DATE_SUB(CURDATE(), INTERVAL 23 DAY) + INTERVAL 13 HOUR, 'realizada', NULL),
+(111, 4, DATE_ADD(CURDATE(), INTERVAL 4 DAY) + INTERVAL 13 HOUR, 'confirmada', NULL),
+(112, 1, DATE_SUB(CURDATE(), INTERVAL 13 DAY) + INTERVAL 8 HOUR, 'realizada', NULL),
+(112, 2, DATE_ADD(CURDATE(), INTERVAL 3 DAY) + INTERVAL 8 HOUR, 'agendada', NULL),
+(113, 1, DATE_SUB(CURDATE(), INTERVAL 71 DAY) + INTERVAL 9 HOUR, 'realizada', NULL),
+(113, 2, DATE_SUB(CURDATE(), INTERVAL 40 DAY) + INTERVAL 9 HOUR, 'realizada', NULL),
+(113, 3, DATE_SUB(CURDATE(), INTERVAL 20 DAY) + INTERVAL 9 HOUR, 'reagendada', 'transporte'),
+(113, 3, DATE_SUB(CURDATE(), INTERVAL 13 DAY) + INTERVAL 9 HOUR, 'realizada', NULL),
+(113, 4, DATE_ADD(CURDATE(), INTERVAL 9 DAY) + INTERVAL 9 HOUR, 'agendada', NULL),
+(114, 1, DATE_SUB(CURDATE(), INTERVAL 119 DAY) + INTERVAL 10 HOUR, 'realizada', NULL),
+(114, 2, DATE_SUB(CURDATE(), INTERVAL 91 DAY) + INTERVAL 10 HOUR, 'realizada', NULL),
+(114, 3, DATE_SUB(CURDATE(), INTERVAL 62 DAY) + INTERVAL 10 HOUR, 'realizada', NULL),
+(114, 4, DATE_SUB(CURDATE(), INTERVAL 33 DAY) + INTERVAL 10 HOUR, 'realizada', NULL),
+(114, 5, DATE_SUB(CURDATE(), INTERVAL 8 DAY) + INTERVAL 10 HOUR, 'falta', NULL),
+(115, 1, DATE_SUB(CURDATE(), INTERVAL 34 DAY) + INTERVAL 14 HOUR, 'realizada', NULL),
+(115, 2, DATE_SUB(CURDATE(), INTERVAL 6 DAY) + INTERVAL 14 HOUR, 'realizada', NULL),
+(115, 3, DATE_ADD(CURDATE(), INTERVAL 10 DAY) + INTERVAL 14 HOUR, 'agendada', NULL),
+(116, 1, DATE_ADD(CURDATE(), INTERVAL 6 DAY) + INTERVAL 15 HOUR, 'agendada', NULL),
+(117, 1, DATE_SUB(CURDATE(), INTERVAL 153 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(117, 2, DATE_SUB(CURDATE(), INTERVAL 128 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(117, 3, DATE_SUB(CURDATE(), INTERVAL 97 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(117, 4, DATE_SUB(CURDATE(), INTERVAL 72 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(117, 5, DATE_SUB(CURDATE(), INTERVAL 40 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(117, 6, DATE_SUB(CURDATE(), INTERVAL 12 DAY) + INTERVAL 11 HOUR, 'realizada', NULL),
+(117, 7, DATE_ADD(CURDATE(), INTERVAL 2 DAY) + INTERVAL 11 HOUR, 'confirmada', NULL),
+(118, 1, DATE_SUB(CURDATE(), INTERVAL 82 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(118, 2, DATE_SUB(CURDATE(), INTERVAL 56 DAY) + INTERVAL 16 HOUR, 'realizada', NULL),
+(118, 3, DATE_SUB(CURDATE(), INTERVAL 11 DAY) + INTERVAL 16 HOUR, 'falta', NULL),
+(118, 4, DATE_ADD(CURDATE(), INTERVAL 4 DAY) + INTERVAL 16 HOUR, 'agendada', NULL),
+(119, 1, DATE_ADD(CURDATE(), INTERVAL 5 DAY) + INTERVAL 13 HOUR, 'agendada', NULL),
+(120, 1, DATE_SUB(CURDATE(), INTERVAL 63 DAY) + INTERVAL 8 HOUR, 'realizada', NULL),
+(120, 2, DATE_SUB(CURDATE(), INTERVAL 35 DAY) + INTERVAL 8 HOUR, 'realizada', NULL),
+(120, 3, DATE_SUB(CURDATE(), INTERVAL 7 DAY) + INTERVAL 8 HOUR, 'realizada', NULL),
+(120, 4, DATE_ADD(CURDATE(), INTERVAL 11 DAY) + INTERVAL 8 HOUR, 'confirmada', NULL);
+
+INSERT INTO contatos_busca_ativa (gestante_id, usuario_id, tipo, resultado, motivo_relatado, observacao, criado_em) VALUES
+(102, 41, 'visita', 'nao_encontrada', NULL, NULL, DATE_SUB(NOW(), INTERVAL 3 DAY)),
+(105, 41, 'ligacao', 'reagendou', 'filhos', NULL, DATE_SUB(NOW(), INTERVAL 8 DAY)),
+(114, 44, 'visita', 'contato_feito', 'transporte', NULL, DATE_SUB(NOW(), INTERVAL 5 DAY)),
+(118, 44, 'ligacao', 'reagendou', 'trabalho', NULL, DATE_SUB(NOW(), INTERVAL 9 DAY));
 
 
 -- ---------------------------------------------------------------------
