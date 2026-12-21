@@ -1,0 +1,2 @@
+# Configurações (senhas e chaves) nunca podem ser abertas pelo navegador
+Require all denied
