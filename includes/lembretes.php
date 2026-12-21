@@ -124,8 +124,12 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
     $agora_sql = $agora->format('Y-m-d H:i:s');
     $st->execute([$agora_sql, $agora_sql]);
 
-    $ja = $pdo->prepare('SELECT 1 FROM lembretes WHERE consulta_id = ? AND tipo = ? AND canal = ?');
-    $grava = $pdo->prepare('INSERT INTO lembretes (consulta_id, tipo, canal, enviado_em, status, destino) VALUES (?, ?, ?, NOW(), ?, ?)');
+    // Só conta como "já enviado" o que saiu de verdade; simulados e falhas podem ser tentados de novo
+    $ja = $pdo->prepare("SELECT 1 FROM lembretes WHERE consulta_id = ? AND tipo = ? AND canal = ? AND status = 'enviado'");
+    $grava = $pdo->prepare(
+        'INSERT INTO lembretes (consulta_id, tipo, canal, enviado_em, status, destino) VALUES (?, ?, ?, NOW(), ?, ?)
+         ON DUPLICATE KEY UPDATE enviado_em = NOW(), status = VALUES(status), destino = VALUES(destino)'
+    );
     $resumo = [];
 
     foreach ($st->fetchAll() as $c) {
