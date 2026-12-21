@@ -1,7 +1,7 @@
 <?php
 // Confirmar, reagendar ou remarcar (depois de uma falta) — sempre com motivo obrigatório ao mudar
 require __DIR__ . '/../includes/auth.php';
-require __DIR__ . '/../includes/consultas.php';
+require_once __DIR__ . '/../includes/consultas.php';
 $u = exigir_perfil(['gestante']);
 
 $st = $pdo->prepare(

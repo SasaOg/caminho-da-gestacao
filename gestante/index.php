@@ -1,7 +1,7 @@
 <?php
 // Visão da pessoa gestante: "Minha gestação" — resumo, próxima consulta e linha do tempo por trimestre
 require __DIR__ . '/../includes/auth.php';
-require __DIR__ . '/../includes/consultas.php';
+require_once __DIR__ . '/../includes/consultas.php';
 $u = exigir_perfil(['gestante']);
 
 $st = $pdo->prepare(
