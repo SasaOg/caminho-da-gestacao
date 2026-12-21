@@ -319,3 +319,10 @@ table.calor td.celula { text-align: center; font-weight: 700; border: 2px solid 
   .resultado { border-right: 0; border-bottom: 1px solid var(--borda); }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+.mapa .uf-destaque { fill: none; stroke: #123e6e; stroke-width: 2.6; pointer-events: none; }
+.legenda-escala { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .8rem; color: var(--suave); margin-top: 8px; }
+.legenda-escala .rampa { display: flex; }
+.legenda-escala .rampa i { width: 22px; height: 10px; display: block; }
+.subtitulo-painel { margin: 0 0 6px; font-size: 1rem; color: var(--topo); }
+.referencia { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--borda); font-size: .85rem; color: var(--suave); }
