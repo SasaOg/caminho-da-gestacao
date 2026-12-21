@@ -38,6 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $email_demo = config_ler($pdo, 'email_demo', '');
+$ultimo_erro = config_ler($pdo, 'ultimo_erro_email');
+$via = brevo_configurado() ? 'Brevo' : 'servidor (mail)';
 $historico = $pdo->query(
     "SELECT l.*, c.data_hora, un.nome AS unidade
      FROM lembretes l JOIN consultas c ON c.id = l.consulta_id
@@ -54,6 +56,8 @@ require __DIR__ . '/../includes/header.php';
 <h1>Lembretes automáticos</h1>
 <p class="subtitulo">7 dias antes (pede confirmação) · 3 dias antes (só para quem não confirmou) · no dia da consulta.
   Uma Tarefa Cron roda isso sozinha a cada hora.</p>
+<p class="rotulo">Envio de e-mail via: <strong><?= e($via) ?></strong>
+  <?php if ($ultimo_erro): ?> · último erro: <code><?= e($ultimo_erro) ?></code><?php endif; ?></p>
 
 <?php if ($aviso): ?><p class="aviso"><?= e($aviso) ?></p><?php endif; ?>
 
