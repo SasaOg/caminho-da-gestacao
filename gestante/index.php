@@ -112,8 +112,9 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
     <p class="rotulo" style="margin-top:12px">Visita do agente de saúde: <?= $sp['visita'] ? 'feita em ' . data_br($sp['visita']) : 'na primeira semana depois do parto' ?>.</p>
   </div>
+  <?php if ($proxima): ?><?= card_o_que_levar_puerperio(substr($proxima['data_hora'], 0, 10) === date('Y-m-d')) ?><?php endif; ?>
+  <?= card_documentos_bebe() ?>
   <?= card_orientacoes_puerperio() ?>
-  <?php if ($proxima): ?><?= card_o_que_levar(substr($proxima['data_hora'], 0, 10) === date('Y-m-d')) ?><?php endif; ?>
   <?= card_contato_unidade(unidade_contato($pdo, (int) $g['unidade_id'])) ?>
   <?php require __DIR__ . '/../includes/footer.php'; exit; ?>
 <?php endif; ?>
