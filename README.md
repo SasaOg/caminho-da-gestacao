@@ -60,10 +60,10 @@ Os lembretes saem por **e-mail** e **WhatsApp**, sem nenhuma ação da equipe.
 
 | Funciona de verdade | Simulado ou conceito |
 |---|---|
-| Os três perfis com login e regras de acesso | **WhatsApp:** simulador que usa só recursos da API oficial (texto, botões e telas de agendamento). A integração está preparada, mas não está ligada a um número oficial. |
+| Os três perfis com login, regras de acesso e "Esqueci a senha" com código por e-mail | **WhatsApp:** simulador que usa só recursos da API oficial (texto, botões e telas de agendamento). A integração está preparada, mas não está ligada a um número oficial. |
 | Lembretes automáticos por **e-mail** (API do Brevo), a cada 15 minutos | **Login gov.br:** o protótipo usa e-mail e senha de teste |
 | Confirmação, reagendamento com motivo e busca ativa gravando no banco | **Integração com o Meu SUS Digital e o e-SUS APS:** mostrada como conceito na versão mobile |
-| Indicadores da gestão calculados a partir do banco | **Não houve teste com usuárias reais** (é o próximo passo) |
+| Indicadores da gestão calculados a partir do banco | **Não houve teste com usuárias reais** |
 
 ## Piloto: por que estes estados
 
@@ -94,6 +94,7 @@ Brasil: 20,0%. No Centro-Oeste, Goiás e o Distrito Federal estão praticamente 
 - Senhas e chaves ficam fora do GitHub. As pastas de configuração, banco e tarefas agendadas são bloqueadas para acesso pelo navegador.
 - Formulários protegidos contra envio por outros sites (CSRF) e consultas ao banco com parâmetros (contra SQL injection).
 - Os links de confirmação dos e-mails são assinados e só confirmam com um clique de verdade.
+- O código de "Esqueci a senha" vale 10 minutos, aceita 5 tentativas e tem limite de envios por hora e por dia.
 
 ---
 
@@ -157,12 +158,9 @@ config/*.example.php        modelos de configuração (os arquivos reais não v�
 
 ## Próximos passos
 
-- **Piloto real** com uma UBS e escuta de pessoas gestantes e agentes de saúde.
-- **Integração** com o Meu SUS Digital (login gov.br) e com o e-SUS APS, para usar os agendamentos reais da unidade.
-- **WhatsApp oficial** da Secretaria de Saúde, usando a integração já preparada.
 - **Continuidade do cuidado depois do parto:** consulta do puerpério, primeira consulta e vacinas do bebê, teste do pezinho e apoio à amamentação.
-- Segurança de produção: limite de tentativas de login e senhas fortes por pessoa.
-- Endereço próprio (domínio) para o site.
+- **Segurança de produção:** limite de tentativas de login e senha própria para cada pessoa.
+- **Endereço próprio** (domínio) para o site.
 
 ## Créditos e licenças
 

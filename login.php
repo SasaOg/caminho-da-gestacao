@@ -43,6 +43,7 @@ require __DIR__ . '/includes/header.php';
       <input type="password" id="senha" name="senha" required autocomplete="current-password">
       <button class="botao largo" type="submit">Entrar</button>
     </form>
+    <p class="esqueci"><a href="esqueci.php">Esqueci a senha</a></p>
 
     <p class="info" style="margin-top:16px">Em produção, o acesso seria pela conta gov.br.</p>
 
