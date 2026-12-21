@@ -1,7 +1,7 @@
 // Service worker: guarda a Rota do dia e o visual do site para o agente usar sem internet.
 // Rota do dia: tenta a rede primeiro e, sem conexão, mostra a última versão salva.
-// Arquivos de estilo, fontes e ícones: usa a cópia salva e atualiza quando der.
-var CACHE = 'caminho-rota-v2';
+// Arquivos de estilo e fontes: também tenta a rede primeiro (para nunca mostrar um visual antigo) e usa a cópia salva sem internet.
+var CACHE = 'caminho-rota-v3';
 var BASE = self.registration.scope;   // raiz do site
 
 self.addEventListener('install', function (e) {
@@ -36,12 +36,11 @@ self.addEventListener('fetch', function (e) {
     return;
   }
   if (url.pathname.indexOf('/assets/') !== -1) {
-    e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      var rede = fetch(req).then(function (resp) {
-        if (resp.ok) { var copia = resp.clone(); caches.open(CACHE).then(function (c) { c.put(req, copia); }); }
-        return resp;
-      });
-      return hit || rede;
+    e.respondWith(fetch(req).then(function (resp) {
+      if (resp.ok) { var copia = resp.clone(); caches.open(CACHE).then(function (c) { c.put(req, copia); }); }
+      return resp;
+    }).catch(function () {
+      return caches.match(req, { ignoreSearch: true });
     }));
   }
 });

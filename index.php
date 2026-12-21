@@ -30,7 +30,7 @@ require __DIR__ . '/includes/header.php';
   <ol class="passos">
     <li><strong>Lembra e confirma.</strong> Lembretes automáticos 7 dias antes, 3 dias antes e no dia, por WhatsApp e e-mail. A pessoa confirma com um toque ou reagenda sozinha.</li>
     <li><strong>Entende a falta.</strong> Ao reagendar, a pessoa conta o motivo (horário, transporte, trabalho, filhos) e recebe na hora a orientação sobre o apoio que existe para o caso dela.</li>
-    <li><strong>A equipe vai atrás.</strong> A unidade vê quem contatar primeiro, e a gestão vê as barreiras de cada unidade para agir na causa, não só no lembrete.</li>
+    <li><strong>A equipe vai atrás.</strong> A unidade vê quem contatar primeiro, e a gestão vê as barreiras de cada unidade para agir na causa, não só no lembrete. Depois do parto, o cuidado continua no puerpério.</li>
   </ol>
   <p class="rotulo">Pensado como um módulo do Meu SUS Digital, ao lado da Caderneta da Gestante: a pessoa não precisa instalar mais um aplicativo.</p>
 </section>
@@ -61,6 +61,7 @@ require __DIR__ . '/includes/header.php';
       <li>Confirmação, reagendamento com motivo e busca ativa</li>
       <li>Três perfis com regras de acesso (LGPD)</li>
       <li>Indicadores calculados a partir do banco de dados</li>
+      <li>Puerpério: visita domiciliar e consulta até 42 dias depois do parto</li>
     </ul>
     <h3 class="subtitulo-painel">Simulado ou conceito</h3>
     <ul class="lista-conceito">

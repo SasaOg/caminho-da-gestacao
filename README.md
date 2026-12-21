@@ -40,6 +40,12 @@ Um módulo de acompanhamento do pré-natal pensado para entrar no **Meu SUS Digi
 - Página de **programas de apoio** com a base legal de cada um.
 - O agente vê só o necessário para o contato. A enfermagem vê também a parte clínica.
 
+### Puerpério (até 42 dias depois do parto)
+- Quando a enfermagem registra o parto, a pessoa não sai do sistema: passa para o **puerpério**, e a **consulta do puerpério** é marcada sozinha a partir do 7º dia.
+- O agente recebe a **visita domiciliar da primeira semana** na Rota do dia, com o que conferir: teste do pezinho, vacinas BCG e hepatite B na Caderneta da Criança, amamentação e sinais de alerta.
+- A pessoa vê no app os cuidados depois do parto (teste do pezinho, vacinas do bebê, amamentação, sinais de alerta) e recebe os lembretes da consulta do puerpério.
+- A gestão acompanha quantas pessoas no puerpério já tiveram visita e consulta.
+
 ### Gestão (secretarias de saúde)
 - Somente **dados agregados**, sem nenhuma informação pessoal.
 - Mapa do Brasil com o indicador do SINASC por estado e os estados do piloto em destaque.
@@ -120,6 +126,7 @@ Todas as contas usam a senha **`demo1234`** (contas de teste públicas, só com 
 | Enfermagem (Boa Vista/RR) | `enfermagem-boavista@demo.com` |
 | Enfermagem (Polo Base indígena/RR) | `enfermagem-dsei@demo.com` |
 | Enfermagem (São Luís/MA) | `enfermagem-saoluis@demo.com` |
+| Depois do parto (puerpério) | `fernanda.oliveira@demo.com` |
 | Gestão | `gestao@demo.com` |
 
 Um roteiro curto:
@@ -168,7 +175,7 @@ config/*.example.php        modelos de configuração (os arquivos reais não v�
 
 ## Próximos passos
 
-- **Continuidade do cuidado depois do parto:** consulta do puerpério, primeira consulta e vacinas do bebê, teste do pezinho e apoio à amamentação.
+- **Continuidade com a Caderneta da Criança:** ligar o fim do puerpério ao acompanhamento do bebê, que já existe no Meu SUS Digital.
 - **Segurança de produção:** limite de tentativas de login e senha própria para cada pessoa.
 - **Endereço próprio** (domínio) para o site.
 

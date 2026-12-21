@@ -28,17 +28,17 @@ $pdo->exec(
 function email_codigo_html(string $codigo): string {
     $x = fn($t) => htmlspecialchars($t, ENT_QUOTES, 'UTF-8');
     return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>'
-     . '<body style="margin:0;padding:0;background:#eef2f7">'
-     . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f7"><tr><td align="center" style="padding:28px 12px">'
-     . '<table role="presentation" width="520" cellpadding="0" cellspacing="0" style="width:100%;max-width:520px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1c2b3a">'
-     . '<tr><td align="center" style="background:#123e6e;padding:26px 24px"><div style="font-size:26px;font-weight:bold;color:#ffffff">Caminho da Gestação</div>'
-     . '<div style="font-size:14px;color:#c9dbf1;margin-top:6px">Acompanhamento do pré-natal</div></td></tr>'
-     . '<tr><td style="padding:32px 36px 8px"><h1 style="font-size:22px;margin:0 0 12px;color:#123e6e">Seu código de verificação</h1>'
+     . '<body style="margin:0;padding:0;background:#f3eff8">'
+     . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3eff8"><tr><td align="center" style="padding:28px 12px">'
+     . '<table role="presentation" width="520" cellpadding="0" cellspacing="0" style="width:100%;max-width:520px;background:#ffffff;border-radius:14px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#231c2e">'
+     . '<tr><td align="center" style="background:#3b2560;padding:26px 24px"><div style="font-size:26px;font-weight:bold;color:#ffffff">Caminho da Gestação</div>'
+     . '<div style="font-size:14px;color:#d8c9ec;margin-top:6px">Acompanhamento do pré-natal</div></td></tr>'
+     . '<tr><td style="padding:32px 36px 8px"><h1 style="font-size:22px;margin:0 0 12px;color:#3b2560">Seu código de verificação</h1>'
      . '<p style="font-size:16px;line-height:1.6;margin:0 0 20px">Use este código para entrar. Ele vale por ' . CODIGO_MINUTOS . ' minutos.</p></td></tr>'
-     . '<tr><td align="center" style="padding:0 36px 24px"><div style="display:inline-block;background:#e8f0fa;border-radius:10px;padding:16px 28px;'
-     . 'font-size:34px;font-weight:bold;letter-spacing:8px;color:#123e6e">' . $x($codigo) . '</div></td></tr>'
-     . '<tr><td style="padding:0 36px 28px;font-size:14px;line-height:1.6;color:#5a6b7d">Se você não pediu este código, é só ignorar este e-mail.</td></tr>'
-     . '<tr><td align="center" style="padding:18px 36px 24px;font-size:12px;line-height:1.6;color:#8a99a8;border-top:1px solid #e3e9f0">'
+     . '<tr><td align="center" style="padding:0 36px 24px"><div style="display:inline-block;background:#efe9f6;border-radius:10px;padding:16px 28px;'
+     . 'font-size:34px;font-weight:bold;letter-spacing:8px;color:#3b2560">' . $x($codigo) . '</div></td></tr>'
+     . '<tr><td style="padding:0 36px 28px;font-size:14px;line-height:1.6;color:#665c75">Se você não pediu este código, é só ignorar este e-mail.</td></tr>'
+     . '<tr><td align="center" style="padding:18px 36px 24px;font-size:12px;line-height:1.6;color:#958aa3;border-top:1px solid #e8e1f0">'
      . 'Mensagem automática de um protótipo com dados fictícios (Hackathon Tech Girls).</td></tr>'
      . '</table></td></tr></table></body></html>';
 }
