@@ -40,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $email_demo = config_ler($pdo, 'email_demo', '');
 $ultimo_erro = config_ler($pdo, 'ultimo_erro_email');
 $via = brevo_configurado() ? 'Brevo' : 'servidor (mail)';
+$via_wpp = 'simulador (pronto para a API oficial)';
 $historico = $pdo->query(
     "SELECT l.*, c.data_hora, un.nome AS unidade
      FROM lembretes l JOIN consultas c ON c.id = l.consulta_id
@@ -56,10 +57,24 @@ require __DIR__ . '/../includes/header.php';
 <h1>Lembretes automáticos</h1>
 <p class="subtitulo">7 dias antes (pede confirmação) · 3 dias antes (só para quem não confirmou) · no dia da consulta.
   Uma Tarefa Cron roda isso sozinha a cada hora.</p>
-<p class="rotulo">Envio de e-mail via: <strong><?= e($via) ?></strong>
+<div class="cartao demo-qr">
+  <div>
+    <h2 style="margin-top:0">📱 WhatsApp simulado</h2>
+    <p class="rotulo">Qualquer pessoa pode abrir no celular, escolher uma gestante fictícia e conversar com o bot.</p>
+    <p><a class="botao" href="../demo/" target="_blank">Abrir a demonstração</a></p>
+    <p class="rotulo" style="word-break:break-all"><?= e(APP_URL) ?>/demo/</p>
+  </div>
+  <div id="qrcode" aria-label="QR code da demonstração"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>try { new QRCode(document.getElementById('qrcode'), { text: <?= json_encode(APP_URL . '/demo/') ?>, width: 160, height: 160 }); } catch (e) {}</script>
+<p class="rotulo">WhatsApp via: <strong><?= e($via_wpp) ?></strong> · Envio de e-mail via: <strong><?= e($via) ?></strong>
   <?php if ($ultimo_erro): ?> · último erro: <code><?= e($ultimo_erro) ?></code><?php endif; ?></p>
 
 <?php if ($aviso): ?><p class="aviso"><?= e($aviso) ?></p><?php endif; ?>
+<?php if (isset($_GET['restaurado'])): ?>
+  <p class="<?= $_GET['restaurado'] ? 'sucesso' : 'erro' ?>"><?= $_GET['restaurado'] ? 'Demonstração restaurada: os dados fictícios voltaram ao começo.' : 'Não foi possível restaurar a demonstração.' ?></p>
+<?php endif; ?>
 
 <?php if ($resultado): ?>
   <div class="cartao">
@@ -101,6 +116,13 @@ require __DIR__ . '/../includes/header.php';
     <button class="botao largo secundario" type="submit">Salvar</button>
   </form>
 </div>
+
+<form method="post" action="restaurar.php" class="cartao" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+  <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+  <div style="flex:1;min-width:220px"><strong>Restaurar demonstração</strong><br>
+    <span class="rotulo">Volta todas as gestantes, consultas e conversas do WhatsApp para o começo (com as datas de hoje). Use antes de apresentar.</span></div>
+  <button class="botao secundario" type="submit">↺ Restaurar</button>
+</form>
 
 <h2>Últimos envios</h2>
 <form method="post" style="margin-bottom:10px" onsubmit="return confirm('Apagar o histórico de lembretes?')">
