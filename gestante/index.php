@@ -88,7 +88,7 @@ $mensagens = [
 $ok = $_GET['ok'] ?? '';
 if (isset($mensagens[$ok])): ?>
   <p class="sucesso"><?= e($mensagens[$ok]) ?></p>
-  <?= card_apoio($_GET['motivo'] ?? '', $g['unidade_tipo'] === 'DSEI') ?>
+  <?= card_apoio($_GET['motivo'] ?? '', $g['unidade_tipo'] === 'DSEI', false, unidade_contato($pdo, (int) $g['unidade_id'])) ?>
 <?php endif; ?>
 
 <div class="grade resumo" style="margin-bottom:16px">
@@ -128,7 +128,7 @@ if (isset($mensagens[$ok])): ?>
     $estado = $t < $trimestre_atual ? 'passado' : ($t === $trimestre_atual ? 'atual' : 'futuro');
 ?>
   <section class="etapa <?= $estado ?>">
-    <div class="etapa-marca"></div>
+    <div class="etapa-marca"><?= icone_estagio($t, 40) ?></div>
     <div class="etapa-corpo">
       <h3><?= $nomes_trimestre[$t] ?> <small class="rotulo">· <?= $faixas[$t] ?></small></h3>
       <?php if ($estado === 'atual'): ?>

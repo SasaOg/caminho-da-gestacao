@@ -113,8 +113,8 @@ require __DIR__ . '/../includes/header.php';
       <?php endforeach; ?>
     </fieldset>
     <!-- O card de apoio aparece assim que a pessoa escolhe o motivo -->
-    <?php foreach (['transporte', 'trabalho', 'filhos'] as $m): ?>
-      <div class="apoio-previa" data-motivo="<?= $m ?>" hidden><?= card_apoio($m, $g['unidade_tipo'] === 'DSEI') ?></div>
+    <?php $un_apoio = unidade_contato($pdo, (int) $g['unidade_id']); foreach (['horario', 'transporte', 'trabalho', 'filhos'] as $m): ?>
+      <div class="apoio-previa" data-motivo="<?= $m ?>" hidden><?= card_apoio($m, $g['unidade_tipo'] === 'DSEI', false, $un_apoio) ?></div>
     <?php endforeach; ?>
   <?php endif; ?>
 
