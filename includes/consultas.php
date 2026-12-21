@@ -78,35 +78,73 @@ function dia_semana(string $data): string {
 }
 
 // Card de apoio conforme o motivo informado. $indigena = unidade do tipo DSEI.
-function card_apoio(string $motivo, bool $indigena): string {
-    $titulo = '';
-    $itens = [];
+// Conteúdo dos apoios por motivo (serve para o site e para o WhatsApp)
+function apoio_itens(string $motivo, bool $indigena): ?array {
     switch ($motivo) {
         case 'transporte':
-            $titulo = '🚌 Apoios para chegar à sua consulta';
             if ($indigena) {
-                $itens[] = 'Fale com a equipe do seu Polo Base ou com o(a) Agente Indígena de Saúde (AIS). O Distrito Sanitário Especial Indígena (DSEI) organiza o transporte para o atendimento.';
-                $itens[] = 'Se precisar ir para a cidade, a CASAI (Casa de Saúde Indígena) oferece apoio e hospedagem durante o atendimento.';
-            } else {
-                $itens[] = 'Pergunte na sua unidade se o seu município tem transporte sanitário para consultas do pré-natal.';
-                $itens[] = 'Se o atendimento for em outra cidade, o TFD (Tratamento Fora de Domicílio) pode ajudar com o transporte. Peça informações na sua unidade.';
-                $itens[] = 'O(a) agente comunitário(a) de saúde da sua área pode ajudar a encontrar uma solução.';
+                return ['🚌 Apoios para chegar à sua consulta', [
+                    'Fale com a equipe do seu Polo Base ou com o(a) Agente Indígena de Saúde (AIS). O Distrito Sanitário Especial Indígena (DSEI) organiza o transporte para o atendimento.',
+                    'Se precisar ir para a cidade, a CASAI (Casa de Saúde Indígena) oferece apoio e hospedagem durante o atendimento.',
+                ]];
             }
-            break;
+            return ['🚌 Apoios para chegar à sua consulta', [
+                'Pergunte na sua unidade se o seu município tem transporte sanitário para consultas do pré-natal.',
+                'Se o atendimento for em outra cidade, o TFD (Tratamento Fora de Domicílio) pode ajudar com o transporte. Peça informações na sua unidade.',
+                'O(a) agente comunitário(a) de saúde da sua área pode ajudar a encontrar uma solução.',
+            ]];
         case 'trabalho':
-            $titulo = '💼 Seu direito no trabalho';
-            $itens[] = 'Quem tem carteira assinada pode sair do trabalho para pelo menos 6 consultas e exames do pré-natal, sem desconto no salário (CLT, art. 392). Peça a declaração de comparecimento na unidade.';
-            $itens[] = 'Se preferir, escolha um horário no começo da manhã ou no fim da tarde.';
-            break;
+            return ['💼 Seu direito no trabalho', [
+                'Quem tem carteira assinada pode sair do trabalho para pelo menos 6 consultas e exames do pré-natal, sem desconto no salário (CLT, art. 392). Peça a declaração de comparecimento na unidade.',
+                'Se preferir, escolha um horário no começo da manhã ou no fim da tarde.',
+            ]];
         case 'filhos':
-            $titulo = '👶 Sobre os seus filhos';
-            $itens[] = 'Pergunte na sua unidade se você pode levar a criança à consulta.';
-            $itens[] = 'O(a) agente comunitário(a) de saúde pode ajudar a pensar em uma solução.';
-            break;
-        default:
-            return '';
+            return ['👶 Sobre os seus filhos', [
+                'Pergunte na sua unidade se você pode levar a criança à consulta.',
+                'O(a) agente comunitário(a) de saúde pode ajudar a pensar em uma solução.',
+            ]];
     }
-    $html = '<div class="cartao apoio"><h2 style="margin-top:0">' . e($titulo) . '</h2><ul>';
-    foreach ($itens as $i) { $html .= '<li>' . e($i) . '</li>'; }
+    return null;
+}
+
+function card_apoio(string $motivo, bool $indigena): string {
+    $a = apoio_itens($motivo, $indigena);
+    if (!$a) return '';
+    $html = '<div class="cartao apoio"><h2 style="margin-top:0">' . e($a[0]) . '</h2><ul>';
+    foreach ($a[1] as $i) { $html .= '<li>' . e($i) . '</li>'; }
     return $html . '</ul></div>';
+}
+
+function apoio_texto(string $motivo, bool $indigena): string {
+    $a = apoio_itens($motivo, $indigena);
+    if (!$a) return '';
+    return '*' . $a[0] . "*\n" . implode("\n", array_map(fn($i) => '• ' . $i, $a[1]));
+}
+
+// Reagenda uma consulta (usado pelo site e pelo WhatsApp). Devolve null se deu certo, ou a mensagem de erro.
+function reagendar_consulta(PDO $pdo, array $consulta, string $motivo, string $horario): ?string {
+    if (!isset(MOTIVOS[$motivo])) return 'Motivo inválido.';
+    if (vezes_reagendada($pdo, (int) $consulta['gestante_id'], (int) $consulta['numero']) >= LIMITE_REAGENDAMENTOS) {
+        return 'Esta consulta já foi reagendada ' . LIMITE_REAGENDAMENTOS . ' vezes. A sua equipe vai entrar em contato para combinar o melhor horário.';
+    }
+    $pdo->beginTransaction();
+    $pdo->prepare("UPDATE consultas SET status = 'reagendada', motivo_reagendamento = ? WHERE id = ?")->execute([$motivo, $consulta['id']]);
+    $pdo->prepare("INSERT INTO consultas (gestante_id, numero, data_hora, status) VALUES (?, ?, ?, 'confirmada')")
+        ->execute([$consulta['gestante_id'], $consulta['numero'], $horario]);
+    $pdo->commit();
+    return null;
+}
+
+// Marca uma nova consulta (sem consulta futura). Se houve falta sem remarcar, guarda o motivo nela.
+function marcar_consulta(PDO $pdo, int $gestante_id, ?string $motivo, string $horario): ?string {
+    $falta = falta_sem_remarcar($pdo, $gestante_id);
+    if ($falta && !isset(MOTIVOS[$motivo])) return 'Motivo inválido.';
+    $pdo->beginTransaction();
+    if ($falta) {
+        $pdo->prepare('UPDATE consultas SET motivo_reagendamento = ? WHERE id = ?')->execute([$motivo, $falta['id']]);
+    }
+    $pdo->prepare("INSERT INTO consultas (gestante_id, numero, data_hora, status) VALUES (?, ?, ?, 'confirmada')")
+        ->execute([$gestante_id, numero_proxima($pdo, $gestante_id), $horario]);
+    $pdo->commit();
+    return null;
 }

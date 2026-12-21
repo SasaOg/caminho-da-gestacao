@@ -5,8 +5,9 @@
 //   No dia:       "Oi, [nome]! Hoje você tem consulta às [hora] em [unidade]."
 require_once __DIR__ . '/app.php';
 require_once __DIR__ . '/consultas.php';
+require_once __DIR__ . '/whatsapp.php';
 
-const CANAIS_ATIVOS = ['email'];            // Etapa 7: acrescentar 'whatsapp'
+const CANAIS_ATIVOS = ['email', 'whatsapp'];
 const HORA_LEMBRETE_DO_DIA = 7;             // o lembrete do dia sai a partir das 7h
 
 const NOMES_TIPO = ['d7' => '7 dias antes', 'd3' => '3 dias antes', 'd0' => 'No dia'];
@@ -132,11 +133,6 @@ function enviar_brevo(string $para, string $assunto, string $html): bool {
     return false;
 }
 
-// Etapa 7: aqui entra o envio pelo WhatsApp (API da Meta ou simulação)
-function enviar_whatsapp(PDO $pdo, ?string $telefone, array $m, string $nome_pessoa): ?array {
-    return null;
-}
-
 // Qual lembrete (se algum) cabe a esta consulta no momento $agora
 function tipo_devido(array $c, DateTime $agora): ?string {
     $dias = (int) (new DateTime($agora->format('Y-m-d')))->diff(new DateTime(substr($c['data_hora'], 0, 10)))->format('%r%a');
@@ -153,7 +149,7 @@ function tipo_devido(array $c, DateTime $agora): ?string {
 function processar_lembretes(PDO $pdo, DateTime $agora): array {
     $st = $pdo->prepare(
         "SELECT c.id AS consulta_id, c.numero, c.data_hora, c.status,
-                us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, un.nome AS unidade_nome
+                g.id AS gestante_id, us.nome, us.nome_social, us.email, g.telefone, g.aceita_contato, un.nome AS unidade_nome
          FROM consultas c
          JOIN gestantes g ON g.id = c.gestante_id
          JOIN usuarios us ON us.id = g.usuario_id
@@ -166,7 +162,9 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
     $st->execute([$agora_sql, $agora_sql]);
 
     // Só conta como "já enviado" o que saiu de verdade; simulados e falhas podem ser tentados de novo
-    $ja = $pdo->prepare("SELECT 1 FROM lembretes WHERE consulta_id = ? AND tipo = ? AND canal = ? AND status = 'enviado'");
+    // (no WhatsApp simulado, "simulado" também conta, para não repetir a mensagem a cada rodada da Cron)
+    $ja = $pdo->prepare("SELECT 1 FROM lembretes WHERE consulta_id = ? AND tipo = ? AND canal = ?
+                         AND (status = 'enviado' OR (canal = 'whatsapp' AND status = 'simulado'))");
     $grava = $pdo->prepare(
         'INSERT INTO lembretes (consulta_id, tipo, canal, enviado_em, status, destino) VALUES (?, ?, ?, NOW(), ?, ?)
          ON DUPLICATE KEY UPDATE enviado_em = NOW(), status = VALUES(status), destino = VALUES(destino)'
@@ -185,7 +183,7 @@ function processar_lembretes(PDO $pdo, DateTime $agora): array {
             if ($ja->fetchColumn()) continue;
             $r = $canal === 'email'
                 ? enviar_email($pdo, $c['email'], $m, $nome)
-                : enviar_whatsapp($pdo, $c['telefone'], $m, $nome);
+                : enviar_lembrete_whatsapp($pdo, $c['telefone'], $tipo, $m, $nome, (int) $c['consulta_id'], (int) $c['gestante_id']);
             if ($r === null) continue;
             $grava->execute([$c['consulta_id'], $tipo, $canal, $r[0], $r[1]]);
             $resumo[] = ['nome' => $nome, 'tipo' => $tipo, 'canal' => $canal, 'status' => $r[0]];
