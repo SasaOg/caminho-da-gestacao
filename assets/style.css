@@ -82,3 +82,32 @@ th { color: var(--suave); font-weight: 600; font-size: .85rem; }
 /* Contas de teste na tela de login */
 .contas-teste { font-size: .85rem; color: var(--suave); }
 .contas-teste code { background: #f3ece7; padding: 1px 6px; border-radius: 6px; }
+
+/* Linha do tempo da gestação */
+.linha-tempo { position: relative; margin: 8px 0 24px; }
+.etapa { display: flex; gap: 14px; position: relative; padding-bottom: 8px; }
+.etapa:not(:last-child)::before {
+  content: ""; position: absolute; left: 9px; top: 24px; bottom: -4px;
+  width: 2px; background: var(--borda);
+}
+.etapa-marca {
+  flex: 0 0 20px; height: 20px; border-radius: 50%; margin-top: 4px;
+  background: #fff; border: 3px solid var(--borda); position: relative; z-index: 1;
+}
+.etapa.passado .etapa-marca { background: var(--verde); border-color: var(--verde); }
+.etapa.atual .etapa-marca { background: var(--primaria); border-color: var(--primaria); box-shadow: 0 0 0 5px #f3d9e3; }
+.etapa-corpo {
+  flex: 1; background: var(--cartao); border: 1px solid var(--borda);
+  border-radius: var(--raio); padding: 14px 16px; margin-bottom: 12px;
+}
+.etapa.atual .etapa-corpo { border-color: var(--primaria); }
+.etapa.futuro .etapa-corpo { opacity: .85; }
+.etapa h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.etapa h4 { margin: 12px 0 6px; font-size: .9rem; color: var(--suave); text-transform: uppercase; letter-spacing: .03em; }
+.voce-esta-aqui { margin: 4px 0; font-weight: 600; color: var(--primaria-escura); }
+.itens { list-style: none; margin: 0; padding: 0; }
+.itens li {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px dashed var(--borda); flex-wrap: wrap;
+}
+.itens li:last-child { border-bottom: 0; }
