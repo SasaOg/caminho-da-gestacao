@@ -43,7 +43,7 @@ Um módulo de acompanhamento do pré-natal pensado para entrar no **Meu SUS Digi
 ### Puerpério (até 42 dias depois do parto)
 - Quando a enfermagem registra o parto, a pessoa não sai do sistema: passa para o **puerpério**, e a **consulta do puerpério** é marcada sozinha a partir do 7º dia.
 - O agente recebe a **visita domiciliar da primeira semana** na Rota do dia, com o que conferir: teste do pezinho, vacinas BCG e hepatite B na Caderneta da Criança, amamentação e sinais de alerta.
-- A pessoa vê no app os cuidados depois do parto (teste do pezinho, vacinas do bebê, amamentação, sinais de alerta) e recebe os lembretes da consulta do puerpério.
+- A pessoa vê no app os cuidados depois do parto (primeira ida à unidade com o bebê, vacinas, amamentação, sinais de alerta), os documentos do bebê (DNV, certidão de nascimento, Caderneta da Criança, Cartão do SUS) e recebe os lembretes da consulta do puerpério.
 - A gestão acompanha quantas pessoas no puerpério já tiveram visita e consulta.
 
 ### Gestão (secretarias de saúde)
