@@ -356,10 +356,12 @@ table.calor th.num, table.calor td.num { text-align: center; }
 .app-escolha { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 6px; }
 .app-escolha label { font-weight: 600; margin: 0; }
 .app-escolha select { max-width: 100%; }
-.cel-moldura { width: 360px; height: 720px; border: 12px solid #1c2b3a; border-radius: 42px; overflow: hidden; background: #fff; box-shadow: 0 18px 40px rgba(18, 62, 110, .18); position: sticky; top: 16px; }
+.cel-moldura { width: 320px; height: 620px; border: 10px solid #1c2b3a; border-radius: 36px; overflow: hidden; background: #fff; box-shadow: 0 18px 40px rgba(18, 62, 110, .18); position: sticky; top: 16px; }
 .cel-moldura iframe { width: 100%; height: 100%; border: 0; display: block; }
 @media (max-width: 860px) {
   .app-conceito { grid-template-columns: 1fr; }
-  .cel-moldura { width: min(360px, 100%); height: 680px; margin: 0 auto; position: static; border-width: 8px; border-radius: 30px; }
+  .cel-moldura { width: min(320px, 100%); height: 600px; margin: 0 auto; position: static; border-width: 8px; border-radius: 30px; }
 }
 .app-conceito .hero-lead { max-width: 52ch; margin-top: 12px; }
+.o-que-levar ul { margin: 0 0 10px; padding-left: 20px; }
+.o-que-levar li { margin-bottom: 4px; }
