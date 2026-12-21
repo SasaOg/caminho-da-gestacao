@@ -51,7 +51,7 @@ require __DIR__ . '/includes/header.php';
       <tr><td>Agente de saúde</td><td><code>agente@demo.com</code></td></tr>
       <tr><td>Gestão</td><td><code>gestao@demo.com</code></td></tr>
     </table>
-    <p class="rotulo">Os dados são de demonstração e voltam ao estado inicial todo dia. <a href="https://github.com/SasaOg/caminho-da-gestacao">Código no GitHub</a>.</p>
+    <p class="rotulo">Os dados são de demonstração e voltam ao estado inicial todo dia. <a href="https://github.com/SasaOg/caminho-da-gestacao" target="_blank" rel="noopener">Código no GitHub (abre em nova guia)</a>.</p>
   </div>
   <div>
     <h2>O que é real e o que é conceito</h2>
