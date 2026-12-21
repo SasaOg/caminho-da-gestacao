@@ -122,7 +122,10 @@ function enviar_brevo(string $para, string $assunto, string $html): bool {
     $codigo = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $erro = curl_error($ch);
     curl_close($ch);
-    if ($codigo >= 200 && $codigo < 300) return true;
+    if ($codigo >= 200 && $codigo < 300) {
+        if ($pdo instanceof PDO) { $pdo->exec("DELETE FROM configuracoes WHERE chave = 'ultimo_erro_email'"); }
+        return true;
+    }
     if ($pdo instanceof PDO) {
         config_gravar($pdo, 'ultimo_erro_email', mb_substr("HTTP $codigo " . ($erro ?: (string) $resposta), 0, 250));
     }
