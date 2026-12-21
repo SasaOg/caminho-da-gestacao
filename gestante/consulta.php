@@ -58,8 +58,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
             // Quem escolhe o horário já está confirmando a presença
-            $pdo->prepare("INSERT INTO consultas (gestante_id, numero, data_hora, status) VALUES (?, ?, ?, 'confirmada')")
-                ->execute([$gid, $numero, $horario]);
+            $tipo = $modo === 'reagendar' ? ($proxima['tipo'] ?? 'prenatal') : tipo_consulta_nova($pdo, $gid);
+            if ($tipo === 'puerperio' && $modo !== 'reagendar') $numero = 1;
+            $pdo->prepare("INSERT INTO consultas (gestante_id, numero, tipo, data_hora, status) VALUES (?, ?, ?, ?, 'confirmada')")
+                ->execute([$gid, $numero, $tipo, $horario]);
             $pdo->commit();
             registrar_acesso($pdo, (int) $u['id'], $gid, $modo === 'reagendar' ? 'reagendou consulta' : 'marcou consulta');
 

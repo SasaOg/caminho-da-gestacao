@@ -2,6 +2,7 @@
 // Visão da pessoa gestante: "Minha gestação": resumo, próxima consulta e linha do tempo por trimestre
 require __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/consultas.php';
+require_once __DIR__ . '/../includes/puerperio.php';
 $u = exigir_perfil(['gestante']);
 
 $st = $pdo->prepare(
@@ -77,6 +78,45 @@ require __DIR__ . '/../includes/header.php';
 ?>
 <h1>Olá, <?= e(nome_exibicao($u)) ?>!</h1>
 <p class="subtitulo">Sua unidade: <?= e($g['unidade_nome']) ?>, <?= e($g['municipio']) ?>/<?= e($g['uf']) ?></p>
+
+<?php if ($g['situacao'] === 'puerperio'):
+    $sp = situacao_puerperio($pdo, $g);
+    $msg_p = ['confirmada' => 'Presença confirmada. Obrigada por avisar!', 'reagendada' => 'Consulta reagendada e confirmada.', 'marcada' => 'Consulta marcada e confirmada.'];
+    $ok = $_GET['ok'] ?? '';
+    if (isset($msg_p[$ok])): ?><p class="sucesso"><?= e($msg_p[$ok]) ?></p><?php endif; ?>
+  <div class="cartao puerperio-boas-vindas">
+    <div class="pb-icone"><?= icone_estagio(4, 56) ?></div>
+    <div>
+      <h2 style="margin:0">Depois do parto</h2>
+      <p style="margin:4px 0 0">Seu bebê nasceu há <strong><?= $sp['dias'] ?> dia(s)</strong>. Agora é o puerpério: até 42 dias de cuidado com você,
+        com uma visita do agente de saúde em casa e a consulta do puerpério.</p>
+    </div>
+  </div>
+  <div class="cartao">
+    <h2 style="margin-top:0">Consulta do puerpério</h2>
+    <?php if ($proxima): [$cls, $txt] = situacao_consulta($proxima); ?>
+      <p><strong><?= data_br($proxima['data_hora'], true) ?></strong>, em <?= e($g['unidade_nome']) ?></p>
+      <span class="etiqueta <?= $cls ?>"><?= $txt ?></span>
+      <div class="acoes">
+        <?php if ($proxima['status'] === 'agendada'): ?>
+          <form method="post" action="consulta.php"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="acao" value="confirmar">
+            <button class="botao" type="submit">Vou comparecer</button></form>
+        <?php endif; ?>
+        <a class="botao secundario" href="consulta.php">Preciso reagendar</a>
+      </div>
+    <?php elseif ($sp['consulta'] && $sp['consulta']['status'] === 'realizada'): ?>
+      <p>Feita em <?= data_br($sp['consulta']['data_hora']) ?>. Se surgir qualquer dúvida, fale com a sua unidade.</p>
+    <?php else: ?>
+      <p class="aviso">Você ainda não tem a consulta do puerpério marcada.</p>
+      <div class="acoes"><a class="botao" href="consulta.php">Marcar consulta</a></div>
+    <?php endif; ?>
+    <p class="rotulo" style="margin-top:12px">Visita do agente de saúde: <?= $sp['visita'] ? 'feita em ' . data_br($sp['visita']) : 'na primeira semana depois do parto' ?>.</p>
+  </div>
+  <?= card_orientacoes_puerperio() ?>
+  <?php if ($proxima): ?><?= card_o_que_levar(substr($proxima['data_hora'], 0, 10) === date('Y-m-d')) ?><?php endif; ?>
+  <?= card_contato_unidade(unidade_contato($pdo, (int) $g['unidade_id'])) ?>
+  <?php require __DIR__ . '/../includes/footer.php'; exit; ?>
+<?php endif; ?>
 
 <?php if ($g['situacao'] !== 'acompanhamento'): ?>
   <div class="cartao">
