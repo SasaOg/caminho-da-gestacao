@@ -1,5 +1,5 @@
 /* Tela de celular do conceito "módulo dentro do app" (demo/celular.php) */
-body.cel { margin: 0; background: #f4f7fb; min-height: 100vh; display: flex; flex-direction: column; font-size: 15px; }
+body.cel { margin: 0; background: #f6f3fa; min-height: 100vh; display: flex; flex-direction: column; font-size: 15px; }
 .cel-corpo { flex: 1; padding: 16px; }
 .cel-app-topo { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #fff; border-bottom: 1px solid var(--borda); }
 .cel-app-nome { font-weight: 700; color: var(--topo); font-size: 1.05rem; }
@@ -18,7 +18,7 @@ body.cel { margin: 0; background: #f4f7fb; min-height: 100vh; display: flex; fle
 .cel-nav { display: flex; justify-content: space-around; background: #fff; border-top: 1px solid var(--borda); padding: 8px 0 10px; position: sticky; bottom: 0; }
 .cel-nav span { display: flex; flex-direction: column; align-items: center; font-size: .72rem; color: var(--suave); gap: 2px; }
 .cel-nav span.ativo { color: var(--primaria); font-weight: 700; }
-.cel-toast { position: fixed; left: 16px; right: 16px; bottom: 76px; background: #1c2b3a; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: .85rem; text-align: center; }
+.cel-toast { position: fixed; left: 16px; right: 16px; bottom: 76px; background: #231c2e; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: .85rem; text-align: center; }
 .cel-barra { display: flex; align-items: center; gap: 6px; background: var(--topo); color: #fff; padding: 10px 12px; position: sticky; top: 0; z-index: 2; }
 .cel-barra a { color: #fff; text-decoration: none; font-size: 1.9rem; line-height: 1; padding: 0 10px 4px 2px; }
 .cel-barra-titulo { display: flex; align-items: center; gap: 8px; font-weight: 700; }
