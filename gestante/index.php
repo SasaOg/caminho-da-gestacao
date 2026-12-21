@@ -14,7 +14,7 @@ $g = $st->fetch();
 if (!$g) { exit('Cadastro de gestação não encontrado.'); }
 
 $semanas = semanas_gestacao($g['dum']);
-$dpp = (new DateTime($g['dum']))->modify('+280 days')->format('Y-m-d');   // data provável do parto
+$dpp = (new DateTime($g['dum']))->modify('+280 days')->format('Y-m-d');   // data prevista do parto
 $trimestre_atual = $semanas <= 13 ? 1 : ($semanas <= 27 ? 2 : 3);
 
 $st = $pdo->prepare('SELECT * FROM consultas WHERE gestante_id = ? ORDER BY data_hora');
@@ -94,7 +94,7 @@ if (isset($mensagens[$ok])): ?>
 <div class="grade resumo" style="margin-bottom:16px">
   <div class="cartao"><div class="numero"><?= $semanas ?></div><div class="rotulo">semanas de gestação</div></div>
   <div class="cartao"><div class="numero"><?= $feitas ?> de 7</div><div class="rotulo">consultas mínimas feitas</div></div>
-  <div class="cartao"><div class="numero"><?= data_br($dpp) ?></div><div class="rotulo">data provável do parto</div></div>
+  <div class="cartao"><div class="numero"><?= data_br($dpp) ?></div><div class="rotulo">data prevista do parto</div></div>
 </div>
 
 <div class="cartao">
@@ -117,6 +117,8 @@ if (isset($mensagens[$ok])): ?>
     <div class="acoes"><a class="botao" href="consulta.php">Marcar consulta</a></div>
   <?php endif; ?>
 </div>
+
+<?php if ($proxima): ?><?= card_o_que_levar(substr($proxima['data_hora'], 0, 10) === date('Y-m-d')) ?><?php endif; ?>
 
 <?= card_contato_unidade(unidade_contato($pdo, (int) $g['unidade_id'])) ?>
 
