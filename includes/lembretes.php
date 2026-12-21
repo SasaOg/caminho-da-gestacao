@@ -81,6 +81,10 @@ function enviar_email(PDO $pdo, string $para, array $m, string $nome_pessoa): ar
         $assunto = "[Demo · $nome_pessoa] " . $assunto;
         $para = $demo;
     }
+    // Se o Brevo estiver configurado (config/email.php), envia por ele; senão, tenta o mail() do servidor
+    if (brevo_configurado()) {
+        return [enviar_brevo($para, $assunto, email_html($m)) ? 'enviado' : 'falhou', $para];
+    }
     $cabecalhos = implode("\r\n", [
         'MIME-Version: 1.0',
         'Content-Type: text/html; charset=UTF-8',
@@ -89,6 +93,40 @@ function enviar_email(PDO $pdo, string $para, array $m, string $nome_pessoa): ar
     ]);
     $ok = @mail($para, mb_encode_mimeheader($assunto, 'UTF-8'), email_html($m), $cabecalhos, '-f' . EMAIL_REMETENTE);
     return [$ok ? 'enviado' : 'falhou', $para];
+}
+
+function brevo_configurado(): bool {
+    $arq = __DIR__ . '/../config/email.php';
+    if (!defined('BREVO_API_KEY') && is_file($arq)) { require_once $arq; }
+    return defined('BREVO_API_KEY') && BREVO_API_KEY !== '' && strpos(BREVO_API_KEY, 'COLE_') !== 0;
+}
+
+// API do Brevo (https). Guarda o último erro em configuracoes, para aparecer na página de lembretes.
+function enviar_brevo(string $para, string $assunto, string $html): bool {
+    global $pdo;
+    $corpo = json_encode([
+        'sender'      => ['name' => APP_NOME, 'email' => BREVO_REMETENTE],
+        'to'          => [['email' => $para]],
+        'subject'     => $assunto,
+        'htmlContent' => $html,
+    ], JSON_UNESCAPED_UNICODE);
+    $ch = curl_init('https://api.brevo.com/v3/smtp/email');
+    curl_setopt_array($ch, [
+        CURLOPT_POST           => true,
+        CURLOPT_POSTFIELDS     => $corpo,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT        => 15,
+        CURLOPT_HTTPHEADER     => ['accept: application/json', 'content-type: application/json', 'api-key: ' . BREVO_API_KEY],
+    ]);
+    $resposta = curl_exec($ch);
+    $codigo = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $erro = curl_error($ch);
+    curl_close($ch);
+    if ($codigo >= 200 && $codigo < 300) return true;
+    if ($pdo instanceof PDO) {
+        config_gravar($pdo, 'ultimo_erro_email', mb_substr("HTTP $codigo " . ($erro ?: (string) $resposta), 0, 250));
+    }
+    return false;
 }
 
 // Etapa 7: aqui entra o envio pelo WhatsApp (API da Meta ou simulação)
