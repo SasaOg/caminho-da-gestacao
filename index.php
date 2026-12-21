@@ -13,5 +13,6 @@ require __DIR__ . '/includes/header.php';
   <?php else: ?>
     <a class="botao" href="login.php">Entrar</a>
   <?php endif; ?>
+  <p style="margin-top:18px"><a href="demo/">📱 Ver a demonstração do WhatsApp</a></p>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>
