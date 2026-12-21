@@ -3,6 +3,7 @@
 // texto, botões de resposta rápida e WhatsApp Flows (tela de agendamento dentro do app).
 require __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/lembretes.php';
+require_once __DIR__ . '/../includes/marca.php';
 require_once __DIR__ . '/../includes/indice.php';
 
 $gid = (int) ($_GET['g'] ?? 0);
@@ -84,7 +85,7 @@ function fmt_wpp(string $t): string {
   <div class="wpp-app">
     <header class="wpp-topo">
       <a class="wpp-voltar" href="index.php" aria-label="Voltar">←</a>
-      <div class="wpp-avatar"><svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><path d="M9 26c3-1 4-4 6-7s5-4 7-7" fill="none" stroke="#1f5fa6" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 5.2"/><circle cx="23.5" cy="10" r="3.6" fill="#1f5fa6"/><circle cx="9" cy="26" r="2" fill="#7fa6d3"/></svg></div>
+      <div class="wpp-avatar"><?= logo_svg(34) ?></div>
       <div class="wpp-contato">
         <strong><?= e($g['unidade_nome']) ?></strong>
         <span>Caminho da Gestação · conta comercial</span>
