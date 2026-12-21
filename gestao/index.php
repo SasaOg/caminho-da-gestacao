@@ -161,7 +161,7 @@ require __DIR__ . '/../includes/header.php';
     </div>
     <div>
       <h3 class="subtitulo-painel">Por que estes estados</h3>
-      <p>Em cada região, o piloto começa pelo estado com a maior proporção de nascidos vivos sem as 7 consultas recomendadas. No Brasil, essa proporção é de <?= number_format(SINASC_BRASIL['sem_7_consultas'], 0) ?>%. No Centro-Oeste, Goiás e o Distrito Federal estão empatados.</p>
+      <p>Em cada região, o piloto começa pelo estado com a maior proporção de nascidos vivos sem as 7 consultas recomendadas. No Brasil, essa proporção é de <?= number_format(SINASC_BRASIL['sem_7_consultas'], 0) ?>%. No Norte, a região mais crítica, entram também o Amapá e o Acre, o 2º e o 3º piores estados do país. No Centro-Oeste, Goiás e o Distrito Federal estão empatados.</p>
       <ul class="lista-uf">
         <?php uksort($por_uf, fn($x, $y) => SINASC_SEM_7_CONSULTAS[$y] <=> SINASC_SEM_7_CONSULTAS[$x]); foreach ($por_uf as $uf => $n): ?>
           <li><span class="amostra" style="background:<?= cor_sequencial(SINASC_SEM_7_CONSULTAS[$uf] - 8, 35) ?>"></span><strong><?= e($nomes_uf[$uf] ?? $uf) ?></strong><span class="num"><?= number_format(SINASC_SEM_7_CONSULTAS[$uf], 0) ?>%</span>
