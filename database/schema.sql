@@ -8,7 +8,7 @@
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS configuracoes, acessos_log, lembretes, contatos_busca_ativa, exames, consultas, gestantes, usuarios, unidades;
+DROP TABLE IF EXISTS mensagens_whatsapp, conversas_whatsapp, configuracoes, acessos_log, lembretes, contatos_busca_ativa, exames, consultas, gestantes, usuarios, unidades;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -101,6 +101,26 @@ CREATE TABLE lembretes (
   destino VARCHAR(120) NULL,                     -- para onde foi (e-mail ou telefone)
   UNIQUE KEY envio_unico (consulta_id, tipo, canal),
   FOREIGN KEY (consulta_id) REFERENCES consultas(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS mensagens_whatsapp (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  telefone VARCHAR(40) NOT NULL,                 -- 'simulado' ou o celular da demonstração
+  direcao ENUM('saida','entrada') NOT NULL,
+  texto TEXT NOT NULL,
+  consulta_id INT NULL,
+  origem ENUM('twilio','simulado') NOT NULL,
+  botoes TEXT NULL,                              -- botões de resposta rápida / Flow (JSON)
+  criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS conversas_whatsapp (  -- em que ponto está a conversa com o bot
+  telefone VARCHAR(40) PRIMARY KEY,
+  consulta_id INT NULL,
+  etapa ENUM('confirmar','motivo','horario','fim') NOT NULL DEFAULT 'confirmar',
+  motivo VARCHAR(20) NULL,
+  opcoes VARCHAR(255) NULL,
+  atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE configuracoes (                     -- ajustes do protótipo (ex.: e-mail que recebe os lembretes da demo)
