@@ -195,7 +195,7 @@ function fmt_wpp(string $t): string {
     <?php endif; ?>
 
     <section class="flow-tela" data-tela="2" <?= $pede_motivo ? 'hidden' : '' ?>>
-      <?php foreach (['transporte', 'trabalho', 'filhos'] as $mv): $a = apoio_itens($mv, $indigena); ?>
+      <?php $un_apoio = unidade_contato($pdo, (int) $g['unidade_id']); foreach (['horario', 'transporte', 'trabalho', 'filhos'] as $mv): $a = apoio_itens($mv, $indigena, $un_apoio); ?>
         <div class="flow-apoio" data-motivo="<?= $mv ?>" hidden>
           <strong><?= e($a[0]) ?></strong>
           <ul><?php foreach ($a[1] as $i): ?><li><?= e($i) ?></li><?php endforeach; ?></ul>

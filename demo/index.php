@@ -11,7 +11,7 @@ $lista = $pdo->query(
 )->fetchAll();
 
 // Sugestões para a apresentação: um caso de cada tipo
-$sugeridas = [1 => 'Faltou à consulta', 3 => 'Adolescente, consulta sem confirmação', 4 => 'Nome social', 15 => 'Consulta sem confirmação', 6 => 'Dificuldade de transporte'];
+$sugeridas = [1 => 'Faltou à consulta', 3 => 'Adolescente, consulta sem confirmação', 4 => 'Homem trans, nome social', 15 => 'Consulta sem confirmação', 6 => 'Dificuldade de transporte', 31 => 'Indígena, aldeia, recuperada após falta'];
 
 function cartao_demo(PDO $pdo, array $g, ?string $destaque = null): string {
     $proxima = proxima_consulta($pdo, (int) $g['id']);
