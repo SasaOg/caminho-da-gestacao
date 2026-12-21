@@ -2,6 +2,7 @@
 // Painel da equipe: indicadores, busca ativa (ordenada pelo índice) e lista de todas as pessoas gestantes
 require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/indice.php';
+require_once __DIR__ . '/../includes/puerperio.php';
 $u = exigir_perfil(['agente', 'enfermagem']);
 
 $st = $pdo->prepare('SELECT * FROM unidades WHERE id = ?');
@@ -121,6 +122,31 @@ require __DIR__ . '/../includes/header.php';
   </table>
   </div>
 </section>
+
+<?php $puerperas = puerperas_visiveis($pdo, $u); if ($puerperas): ?>
+<section class="painel">
+  <div class="painel-titulo">
+    <h2>Puerpério: até 42 dias depois do parto</h2>
+    <span class="rotulo">Visita domiciliar do agente na primeira semana e consulta do puerpério até 42 dias.</span>
+  </div>
+  <div class="tabela-rolagem">
+  <table class="cartoes">
+    <thead><tr><th>Nome</th><th class="num">Dias após o parto</th><th>Visita domiciliar</th><th>Consulta do puerpério</th><th></th></tr></thead>
+    <tbody>
+    <?php foreach ($puerperas as $p): $sp = situacao_puerperio($pdo, $p); ?>
+      <tr>
+        <td><a href="gestante.php?id=<?= (int) $p['id'] ?>"><?= e(nome_gestante($p)) ?></a></td>
+        <td class="num" data-rotulo="Dias após o parto"><?= $sp['dias'] ?></td>
+        <td data-rotulo="Visita"><?= $sp['visita'] ? '<span class="etiqueta ok">Feita</span>' : '<span class="etiqueta ' . ($sp['dias'] <= VISITA_ATE_DIAS ? 'atencao' : 'prioridade') . '">Pendente</span>' ?></td>
+        <td data-rotulo="Consulta"><?= e($sp['txt_consulta']) ?></td>
+        <td><a class="botao pequeno secundario" href="gestante.php?id=<?= (int) $p['id'] ?>">Abrir ficha</a></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  </div>
+</section>
+<?php endif; ?>
 
 <section class="painel" id="todas">
   <div class="painel-titulo"><h2>Pessoas gestantes acompanhadas</h2></div>

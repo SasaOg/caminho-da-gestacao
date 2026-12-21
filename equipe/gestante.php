@@ -5,6 +5,7 @@ require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/indice.php';
 require_once __DIR__ . '/../includes/consultas.php';
 require_once __DIR__ . '/../includes/beneficios.php';
+require_once __DIR__ . '/../includes/puerperio.php';
 $u = exigir_perfil(['agente', 'enfermagem']);
 $clinico = $u['perfil'] === 'enfermagem';
 
@@ -25,16 +26,36 @@ const RESULTADOS = [
 ];
 
 const DESFECHOS = [
-    'parto'   => 'Parto (o acompanhamento segue no puerpério)',
+    'parto'   => 'Parto: começar o acompanhamento do puerpério',
     'perda'   => 'Perda gestacional',
     'mudanca' => 'Mudou de município ou de unidade',
     'privado' => 'Passou a fazer o pré-natal na rede privada',
     'outro'   => 'Outro motivo',
 ];
 
-// Encerrar ou reabrir o acompanhamento (só enfermagem): os lembretes param e a pessoa sai das listas
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $clinico && in_array($_POST['acao'] ?? '', ['encerrar', 'reabrir'], true) && csrf_ok()) {
-    if ($_POST['acao'] === 'encerrar' && isset(DESFECHOS[$_POST['desfecho'] ?? ''])) {
+// Encerrar ou reabrir o acompanhamento (só enfermagem): os lembretes param e a pessoa sai das listas.
+// Parto não encerra: a pessoa passa para o puerpério (42 dias), com visita domiciliar e consulta do puerpério.
+$erro_parto = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $clinico && in_array($_POST['acao'] ?? '', ['encerrar', 'reabrir', 'concluir'], true) && csrf_ok()) {
+    $data_parto = (string) ($_POST['data_parto'] ?? '');
+    $parto_ok = preg_match('/^\d{4}-\d{2}-\d{2}$/', $data_parto) && $data_parto <= date('Y-m-d') && $data_parto >= date('Y-m-d', strtotime('-' . PUERPERIO_DIAS . ' days'));
+    if ($_POST['acao'] === 'encerrar' && ($_POST['desfecho'] ?? '') === 'parto') {
+        if (!$parto_ok) {
+            header('Location: gestante.php?id=' . $g['id'] . '&erro_parto=1#encerrar');
+            exit;
+        }
+        $pdo->beginTransaction();
+        $pdo->prepare("UPDATE gestantes SET situacao = 'puerperio', desfecho = 'parto', data_parto = ?, encerrada_em = NULL WHERE id = ?")->execute([$data_parto, $g['id']]);
+        $pdo->prepare("UPDATE consultas SET status = 'cancelada' WHERE gestante_id = ? AND tipo = 'prenatal' AND status IN ('agendada','confirmada') AND data_hora >= NOW()")->execute([$g['id']]);
+        $pdo->prepare('UPDATE pedidos_retorno SET atendido = TRUE WHERE gestante_id = ?')->execute([$g['id']]);
+        marcar_consulta_puerperio($pdo, (int) $g['id'], (int) $g['unidade_id'], $data_parto);
+        $pdo->commit();
+        registrar_acesso($pdo, (int) $u['id'], (int) $g['id'], 'registrou o parto: início do puerpério');
+    } elseif ($_POST['acao'] === 'concluir') {
+        $pdo->prepare("UPDATE gestantes SET situacao = 'encerrada', encerrada_em = CURDATE() WHERE id = ? AND situacao = 'puerperio'")->execute([$g['id']]);
+        $pdo->prepare("UPDATE consultas SET status = 'cancelada' WHERE gestante_id = ? AND status IN ('agendada','confirmada') AND data_hora >= NOW()")->execute([$g['id']]);
+        registrar_acesso($pdo, (int) $u['id'], (int) $g['id'], 'concluiu o puerpério');
+    } elseif ($_POST['acao'] === 'encerrar' && isset(DESFECHOS[$_POST['desfecho'] ?? ''])) {
         $pdo->beginTransaction();
         $pdo->prepare("UPDATE gestantes SET situacao = 'encerrada', desfecho = ?, encerrada_em = CURDATE() WHERE id = ?")->execute([$_POST['desfecho'], $g['id']]);
         $pdo->prepare("UPDATE consultas SET status = 'cancelada' WHERE gestante_id = ? AND status IN ('agendada','confirmada') AND data_hora >= NOW()")->execute([$g['id']]);
@@ -42,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $clinico && in_array($_POST['acao']
         $pdo->commit();
         registrar_acesso($pdo, (int) $u['id'], (int) $g['id'], 'encerrou o acompanhamento');
     } elseif ($_POST['acao'] === 'reabrir') {
-        $pdo->prepare("UPDATE gestantes SET situacao = 'acompanhamento', desfecho = NULL, encerrada_em = NULL WHERE id = ?")->execute([$g['id']]);
+        $pdo->prepare("UPDATE gestantes SET situacao = 'acompanhamento', desfecho = NULL, encerrada_em = NULL, data_parto = NULL WHERE id = ?")->execute([$g['id']]);
         registrar_acesso($pdo, (int) $u['id'], (int) $g['id'], 'reabriu o acompanhamento');
     }
     header('Location: gestante.php?id=' . $g['id']);
@@ -118,7 +139,8 @@ require __DIR__ . '/../includes/header.php';
     <h1><?= e(nome_gestante($g)) ?></h1>
     <div class="meta">
       <span><strong><?= idade($g['data_nascimento']) ?></strong> anos</span>
-      <span><strong><?= $semanas ?></strong> semanas de gestação</span>
+      <?php if ($g['situacao'] === 'puerperio'): ?><span>Puerpério: <strong><?= (int) (new DateTime($g['data_parto']))->diff(new DateTime('today'))->days ?></strong> dia(s) depois do parto</span>
+      <?php else: ?><span><strong><?= $semanas ?></strong> semanas de gestação</span><?php endif; ?>
       <span><strong><?= (int) $g['feitas'] ?></strong> consulta(s) realizada(s)</span>
       <span>Microárea <strong><?= e($g['microarea']) ?></strong></span>
     </div>
@@ -126,10 +148,30 @@ require __DIR__ . '/../includes/header.php';
   <span class="etiqueta <?= $indice['faixa'] ?>">Índice: <?= rotulo_faixa($indice['faixa']) ?> · <?= $indice['pontos'] ?> de 5</span>
 </div>
 
+<?php if ($g['situacao'] === 'puerperio'): $sp = situacao_puerperio($pdo, $g); ?>
+  <section class="painel puerperio-painel">
+    <div class="painel-titulo"><h2>Puerpério: <?= $sp['dias'] ?> dia(s) depois do parto</h2><span class="rotulo">Parto em <?= data_br($g['data_parto']) ?>. Acompanhamento até <?= data_br(date('Y-m-d', strtotime($g['data_parto'] . ' +' . PUERPERIO_DIAS . ' days'))) ?>.</span></div>
+    <div class="painel-corpo">
+      <dl class="dados">
+        <dt>Visita domiciliar</dt><dd><?= $sp['visita'] ? '<span class="etiqueta ok">Feita em ' . data_br($sp['visita']) . '</span>' : '<span class="etiqueta ' . ($sp['dias'] <= VISITA_ATE_DIAS ? 'atencao' : 'prioridade') . '">Pendente (primeira semana)</span>' ?></dd>
+        <dt>Consulta do puerpério</dt><dd><?= e($sp['txt_consulta']) ?></dd>
+      </dl>
+      <p class="rotulo">Na visita: conferir teste do pezinho (3º ao 5º dia) e vacinas BCG e hepatite B do bebê na Caderneta da Criança, observar a amamentação,
+        perguntar sobre sinais de alerta (febre, sangramento forte, dor, tristeza que não passa) e confirmar a consulta do puerpério.</p>
+      <?php if ($clinico): ?>
+        <form method="post" onsubmit="return confirm('Concluir o puerpério? A pessoa sai das listas.');">
+          <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="acao" value="concluir">
+          <button class="botao pequeno secundario" type="submit">Concluir o puerpério</button>
+        </form>
+      <?php endif; ?>
+    </div>
+  </section>
+<?php endif; ?>
+
 <?php if ($g['situacao'] === 'encerrada'): ?>
   <div class="info encerrada">
     <strong>Acompanhamento do pré-natal encerrado em <?= data_br($g['encerrada_em']) ?>.</strong>
-    <?= $clinico ? 'Motivo: ' . e(DESFECHOS[$g['desfecho']] ?? 'não informado') . '.' : '' ?>
+    <?= $clinico ? 'Motivo: ' . e($g['desfecho'] === 'parto' ? 'parto, puerpério concluído' : (DESFECHOS[$g['desfecho']] ?? 'não informado')) . '.' : '' ?>
     Os lembretes estão pausados e a pessoa não aparece nas listas.
     <?php if ($clinico): ?>
       <form method="post" style="display:inline"><input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>"><input type="hidden" name="acao" value="reabrir">
@@ -311,10 +353,10 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <?php if ($clinico && $g['situacao'] === 'acompanhamento'): ?>
-<section class="painel">
-  <div class="painel-titulo"><h2>Encerrar o acompanhamento do pré-natal</h2><span class="rotulo">Os lembretes param na hora, as consultas futuras são canceladas e a pessoa sai das listas.</span></div>
+<section class="painel" id="encerrar">
+  <div class="painel-titulo"><h2>Registrar parto ou encerrar o pré-natal</h2><span class="rotulo">Parto: a pessoa passa para o puerpério, com visita domiciliar e consulta do puerpério marcada. Outros motivos: os lembretes param e a pessoa sai das listas.</span></div>
   <div class="painel-corpo">
-    <form method="post" class="encerrar" onsubmit="return confirm('Encerrar o acompanhamento? Os lembretes param e as consultas futuras são canceladas.');">
+    <form method="post" class="encerrar" onsubmit="return this.desfecho.value === 'parto' || confirm('Encerrar o acompanhamento? Os lembretes param e as consultas futuras são canceladas.');">
       <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
       <input type="hidden" name="acao" value="encerrar">
       <label for="desfecho">Motivo</label>
@@ -322,7 +364,10 @@ require __DIR__ . '/../includes/header.php';
         <option value="">Selecione</option>
         <?php foreach (DESFECHOS as $v => $t): ?><option value="<?= $v ?>"><?= e($t) ?></option><?php endforeach; ?>
       </select>
-      <button class="botao secundario" type="submit">Encerrar acompanhamento</button>
+      <div class="campo-parto"><label for="data_parto">Data do parto</label>
+        <input type="date" id="data_parto" name="data_parto" max="<?= date('Y-m-d') ?>" min="<?= date('Y-m-d', strtotime('-' . PUERPERIO_DIAS . ' days')) ?>" value="<?= date('Y-m-d') ?>"></div>
+      <button class="botao secundario" type="submit">Registrar</button>
+      <?php if (isset($_GET['erro_parto'])): ?><p class="erro" style="width:100%">Informe a data do parto (até <?= PUERPERIO_DIAS ?> dias atrás).</p><?php endif; ?>
     </form>
   </div>
 </section>

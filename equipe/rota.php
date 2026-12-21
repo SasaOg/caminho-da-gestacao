@@ -4,6 +4,7 @@
 require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/indice.php';
 require_once __DIR__ . '/../includes/consultas.php';
+require_once __DIR__ . '/../includes/puerperio.php';
 $u = exigir_perfil(['agente', 'enfermagem']);
 
 const RESULTADOS_VISITA = [
@@ -45,12 +46,27 @@ foreach (gestantes_visiveis($pdo, $u) as $g) {
     $i = calcular_indice($pdo, $g);
     if ($i['busca_ativa']) $rota[] = $g + ['indice' => $i];
 }
+// Puerpério: visita da primeira semana (ou falta na consulta do puerpério) entra na rota com prioridade
+foreach (puerperas_visiveis($pdo, $u) as $p) {
+    $sp = situacao_puerperio($pdo, $p);
+    if (!$sp['na_rota']) continue;
+    $rota[] = $p + ['puerperio' => $sp, 'indice' => ['pontos' => 5, 'faixa' => 'prioridade', 'conta' => array_map(fn($t) => [$t, 0], $sp['pendencias']),
+        'alerta' => null, 'sem_consulta' => false, 'nao_confirmou' => false, 'proxima' => null]];
+}
 usort($rota, fn($a, $b) => [$b['indice']['pontos'], $a['bairro'], $a['endereco']] <=> [$a['indice']['pontos'], $b['bairro'], $b['endereco']]);
 $livres = array_slice(horarios_livres($pdo, (int) $u['unidade_id']), 0, 3);
 
 // O que levar ou oferecer, conforme os sinais de cada pessoa
 function o_que_levar_visita(array $g, array $livres, bool $indigena): array {
     $i = $g['indice']; $itens = [];
+    if (!empty($g['puerperio'])) {
+        return [
+            'Caderneta da Criança: conferir teste do pezinho (3º ao 5º dia) e vacinas BCG e hepatite B',
+            'Observar e apoiar a amamentação',
+            'Perguntar sobre sinais de alerta: febre, sangramento forte, dor, tristeza que não passa',
+            'Confirmar a consulta do puerpério (' . $g['puerperio']['txt_consulta'] . ')',
+        ];
+    }
     if ($i['alerta']) $itens[] = 'Sinal de alerta relatado: ligue antes de sair e, se for o caso, oriente procurar atendimento ou o 192 na hora';
     if ($i['sem_consulta'] && $livres) $itens[] = 'Horários livres para marcar na hora: ' . implode(', ', array_map(fn($h) => dia_semana($h) . ' ' . (new DateTime($h))->format('d/m H\hi'), $livres));
     if ($i['nao_confirmou']) $itens[] = 'Confirmar presença na próxima consulta (' . data_br($i['proxima'], true) . ')';
@@ -94,7 +110,8 @@ require __DIR__ . '/../includes/header.php';
         <h2><a href="gestante.php?id=<?= (int) $g['id'] ?>"><?= e(nome_gestante($g)) ?></a></h2>
         <p class="rotulo"><?= e($g['endereco']) ?>, <?= e($g['bairro']) ?> · <?= $g['telefone'] ? e($g['telefone']) : 'Sem telefone' ?></p>
       </div>
-      <span class="etiqueta <?= $i['faixa'] ?>"><?= rotulo_faixa($i['faixa']) ?> · <?= $i['pontos'] ?></span>
+      <?php if (!empty($g['puerperio'])): ?><span class="etiqueta broto">Puerpério · <?= $g['puerperio']['dias'] ?> dia(s)</span>
+      <?php else: ?><span class="etiqueta <?= $i['faixa'] ?>"><?= rotulo_faixa($i['faixa']) ?> · <?= $i['pontos'] ?></span><?php endif; ?>
     </div>
     <p><strong>Por que visitar:</strong> <?= e(implode('; ', array_column($i['conta'], 0))) ?>.</p>
     <p><strong>O que levar ou oferecer:</strong></p>
@@ -164,7 +181,7 @@ require __DIR__ . '/../includes/header.php';
   window.addEventListener('online', sincronizar);
   window.addEventListener('offline', atualizar);
   sincronizar();
-  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('../sw.js').catch(function () {}); }
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('../sw.js?v=3').catch(function () {}); }
 })();
 </script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
