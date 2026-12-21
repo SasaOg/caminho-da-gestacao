@@ -168,6 +168,8 @@ $mensagens_ok = [
         <?php endif; ?>
         <p class="rotulo" style="margin:10px 0 0">Visita do agente de saúde: <?= $sp['visita'] ? 'feita em ' . data_br($sp['visita']) : 'na primeira semana depois do parto' ?>.</p>
       </div>
+      <?php if ($proxima): ?><?= card_o_que_levar_puerperio(substr($proxima['data_hora'], 0, 10) === date('Y-m-d')) ?><?php endif; ?>
+      <?= card_documentos_bebe() ?>
       <?= card_orientacoes_puerperio() ?>
       <?= card_contato_unidade($un) ?>
     <?php elseif ($g['situacao'] !== 'acompanhamento'): ?>
