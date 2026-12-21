@@ -54,8 +54,8 @@ require __DIR__ . '/../includes/header.php';
     <legend>Privacidade</legend>
     <label class="opcao">
       <input type="checkbox" name="discreta" value="1" <?= $g['mensagem_discreta'] ? 'checked' : '' ?>>
-      <span>Mensagens discretas<br><small class="rotulo">O aviso que aparece na tela do celular e o assunto do e-mail não mencionam pré-natal nem gestação.
-        Bom para quem divide o celular ou ainda não contou a ninguém.</small></span>
+      <span>Mensagens discretas<br><small class="rotulo">O aviso que aparece na tela do celular, o remetente e o assunto do e-mail falam apenas em "consulta",
+        sem citar pré-natal ou gestação. Ative se preferir mais privacidade.</small></span>
     </label>
   </fieldset>
 
