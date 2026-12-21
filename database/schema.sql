@@ -8,7 +8,7 @@
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
-DROP TABLE IF EXISTS acessos_log, lembretes, contatos_busca_ativa, exames, consultas, gestantes, usuarios, unidades;
+DROP TABLE IF EXISTS configuracoes, acessos_log, lembretes, contatos_busca_ativa, exames, consultas, gestantes, usuarios, unidades;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -97,8 +97,15 @@ CREATE TABLE lembretes (
   tipo ENUM('d7','d3','d0') NOT NULL,
   canal ENUM('email','whatsapp','sms_simulado') NOT NULL,
   enviado_em DATETIME NOT NULL,
+  status ENUM('enviado','falhou','simulado') NOT NULL DEFAULT 'enviado',
+  destino VARCHAR(120) NULL,                     -- para onde foi (e-mail ou telefone)
   UNIQUE KEY envio_unico (consulta_id, tipo, canal),
   FOREIGN KEY (consulta_id) REFERENCES consultas(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE configuracoes (                     -- ajustes do protótipo (ex.: e-mail que recebe os lembretes da demo)
+  chave VARCHAR(60) PRIMARY KEY,
+  valor VARCHAR(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE acessos_log (                       -- LGPD: quem viu o quê e quando
