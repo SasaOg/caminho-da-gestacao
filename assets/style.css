@@ -367,3 +367,52 @@ table.calor th.num, table.calor td.num { text-align: center; }
 .o-que-levar li { margin-bottom: 4px; }
 .esqueci { margin: 12px 0 0; text-align: center; font-size: .92rem; }
 .campo-codigo { font-size: 1.5rem; letter-spacing: .4em; text-align: center; font-weight: 700; }
+.alerta-equipe { background: var(--vermelho-claro); color: var(--vermelho); border: 1px solid #f3c1bb; border-left: 5px solid var(--vermelho); padding: 12px 16px; border-radius: 8px; margin: 0 0 16px; line-height: 1.5; }
+.alerta-equipe a { color: var(--vermelho); font-weight: 700; }
+table.conta-indice { width: 100%; border-collapse: collapse; font-size: .9rem; }
+table.conta-indice caption { text-align: left; margin-bottom: 6px; }
+table.conta-indice td { padding: 5px 0; border-bottom: 1px solid var(--borda); }
+table.conta-indice tr.total td { font-weight: 700; border-bottom: 0; }
+.encerrar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.encerrar label { width: 100%; margin: 0; }
+.encerrar select { max-width: 380px; }
+.info.encerrada { margin-bottom: 16px; }
+.barreiras { border-top: 1px solid var(--borda); }
+.barreiras ul { margin: 0; padding-left: 20px; }
+.barreiras li { margin-bottom: 6px; }
+/* ---------- Página inicial: blocos ---------- */
+.hero-dado { font-size: 1.05rem; line-height: 1.55; margin: 0 0 24px; padding: 12px 16px; background: #fff; border: 1px solid var(--borda); border-left: 4px solid var(--primaria); border-radius: 0 10px 10px 0; max-width: 46ch; }
+.hero-dado .rotulo { display: block; font-size: .8rem; margin-top: 4px; }
+.hero .acoes { flex-wrap: wrap; }
+.home-bloco { padding: 8px 0 28px; }
+.home-bloco h2 { color: var(--topo); }
+.passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding: 0; margin: 0 0 12px; list-style: none; counter-reset: passo; }
+.passos li { background: #fff; border: 1px solid var(--borda); border-radius: 12px; padding: 16px 18px; line-height: 1.5; counter-increment: passo; }
+.passos li::before { content: counter(passo); display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--broto-claro); color: var(--broto); font-weight: 700; margin-bottom: 8px; }
+.passos strong { display: block; color: var(--topo); margin-bottom: 4px; }
+.home-duas { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; }
+.roteiro { padding-left: 20px; margin: 0 0 14px; }
+.roteiro li { margin-bottom: 6px; }
+table.contas { border-collapse: collapse; margin: 0 0 10px; background: #fff; border: 1px solid var(--borda); border-radius: 10px; overflow: hidden; }
+table.contas caption { text-align: left; font-weight: 600; margin-bottom: 6px; }
+table.contas td { padding: 7px 14px; border-bottom: 1px solid var(--borda); }
+.lista-check, .lista-conceito { padding-left: 20px; margin: 0 0 14px; }
+.lista-check li::marker { content: "✓  "; color: var(--broto); }
+.lista-conceito li::marker { content: "○  "; color: var(--suave); }
+@media (max-width: 860px) {
+  .passos, .home-duas { grid-template-columns: 1fr; }
+}
+.hero { min-height: 0; padding: 32px 0 28px; }
+/* ---------- Rota do dia ---------- */
+ol.rota { list-style: none; padding: 0; margin: 0; }
+.parada { margin-bottom: 14px; }
+.parada.feita { opacity: .6; }
+.parada-topo { display: flex; gap: 12px; align-items: flex-start; }
+.parada-topo > div { flex: 1; }
+.parada-topo h2 { margin: 0; font-size: 1.05rem; }
+.parada-topo .rotulo { margin: 2px 0 0; }
+.parada-num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primaria-clara); color: var(--primaria); font-weight: 700; flex: none; }
+.parada ul { margin: 0 0 12px; padding-left: 20px; }
+.parada form.visita { border-top: 1px solid var(--borda); padding-top: 12px; }
+.parada form.visita input[type=text] { margin: 8px 0; }
+.parada-status { margin-left: 10px; font-size: .88rem; color: var(--verde); font-weight: 600; }
