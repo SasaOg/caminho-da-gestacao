@@ -88,7 +88,7 @@ require __DIR__ . '/includes/header.php';
     <ul class="lista-conceito">
       <li>WhatsApp (simulador com os recursos da API oficial)</li>
       <li>Login gov.br e integração com o Meu SUS Digital e o e-SUS APS</li>
-      <li>As 100 pessoas gestantes, com perfil calibrado pelo SINASC</li>
+      <li>As 120 pessoas gestantes, com perfil calibrado pelo SINASC</li>
     </ul>
   </div>
 </section>

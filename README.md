@@ -82,11 +82,13 @@ Os lembretes saem por **e-mail** e **WhatsApp**, sem nenhuma ação da equipe.
 
 ## Piloto: por que estes estados
 
-Em cada região, o piloto começa pelo estado com a **maior proporção de nascidos vivos sem as 7 consultas** (SINASC 2025):
+Em cada região, o piloto começa pelo estado com a **maior proporção de nascidos vivos sem as 7 consultas** (SINASC 2025). No Norte, a região mais crítica, entram também o Amapá e o Acre, o 2º e o 3º piores estados do país:
 
 | Região | Estado | Sem 7 consultas | Unidades do piloto |
 |---|---|---|---|
 | Norte | Roraima | 43,0% | UBS em Boa Vista e Polo Base indígena em Pacaraima |
+| Norte | Amapá | 39,7% | UBS em Macapá |
+| Norte | Acre | 37,9% | UBS em Rio Branco |
 | Nordeste | Maranhão | 30,3% | UBS em São Luís |
 | Sudeste | Espírito Santo | 22,4% | UBS em Vitória |
 | Centro-Oeste | Goiás | 21,7% | UBS em Goiânia |
@@ -96,7 +98,7 @@ Brasil: 20,0%. No Centro-Oeste, Goiás e o Distrito Federal estão praticamente 
 
 ## Os dados
 
-- **100 pessoas gestantes fictícias** em 6 unidades. A idade e a raça/cor de cada unidade foram calibradas pelo perfil real do estado no SINASC 2025.
+- **120 pessoas gestantes fictícias** em 8 unidades. A idade e a raça/cor de cada unidade foram calibradas pelo perfil real do estado no SINASC 2025.
 - A base inclui adolescentes, pessoas indígenas (na cidade e em aldeias), pessoas trans e não binárias com nome social e famílias da zona rural sem celular, que são acompanhadas pelo agente de saúde.
 - As datas são relativas ao dia de hoje. A base da demonstração é **restaurada automaticamente todo dia**, então as consultas nunca ficam velhas.
 - Fonte dos dados públicos: SINASC, Ministério da Saúde (TabNet/DATASUS), dados de 2025, consultados em dezembro de 2026. Só foram usados números agregados por estado.
@@ -126,6 +128,8 @@ Todas as contas usam a senha **`demo1234`** (contas de teste públicas, só com 
 | Enfermagem (Boa Vista/RR) | `enfermagem-boavista@demo.com` |
 | Enfermagem (Polo Base indígena/RR) | `enfermagem-dsei@demo.com` |
 | Enfermagem (São Luís/MA) | `enfermagem-saoluis@demo.com` |
+| Enfermagem (Macapá/AP) | `enfermagem-macapa@demo.com` |
+| Enfermagem (Rio Branco/AC) | `enfermagem-riobranco@demo.com` |
 | Depois do parto (puerpério) | `fernanda.oliveira@demo.com` |
 | Gestão | `gestao@demo.com` |
 

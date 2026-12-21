@@ -56,6 +56,7 @@ require __DIR__ . '/includes/header.php';
         <li>Vitória (ES): <code>enfermagem@demo.com</code>, <code>agente@demo.com</code></li>
         <li>Roraima: <code>enfermagem-boavista@demo.com</code>, <code>agente-boavista@demo.com</code> (Boa Vista) e
             <code>enfermagem-dsei@demo.com</code>, <code>ais@demo.com</code>, <code>ais2@demo.com</code>, <code>ais3@demo.com</code> (aldeias)</li>
+        <li>Amapá e Acre: <code>enfermagem-macapa@demo.com</code>, <code>enfermagem-riobranco@demo.com</code></li>
         <li>Outras unidades: <code>enfermagem-saoluis@demo.com</code>, <code>enfermagem-goiania@demo.com</code>, <code>enfermagem-poa@demo.com</code></li>
         <li>Gestão: <code>gestao@demo.com</code></li>
       </ul>
