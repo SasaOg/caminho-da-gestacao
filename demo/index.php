@@ -11,7 +11,7 @@ $lista = $pdo->query(
 )->fetchAll();
 
 // Sugestões para a apresentação: um caso de cada tipo
-$sugeridas = [1 => 'Faltou à consulta', 3 => 'Adolescente, consulta sem confirmação', 4 => 'Homem trans, nome social', 15 => 'Consulta sem confirmação', 6 => 'Dificuldade de transporte', 31 => 'Indígena, aldeia, recuperada após falta'];
+$sugeridas = [1 => 1, 3 => 1, 4 => 1, 15 => 1, 6 => 1, 31 => 1];   // casos que mostram fluxos diferentes na apresentação
 
 function cartao_demo(PDO $pdo, array $g, ?string $destaque = null): string {
     $proxima = proxima_consulta($pdo, (int) $g['id']);
@@ -26,7 +26,6 @@ function cartao_demo(PDO $pdo, array $g, ?string $destaque = null): string {
     </div>
     <div class="rotulo"><?= e($g['unidade']) ?> · <?= e($g['municipio']) ?>/<?= e($g['uf']) ?></div>
     <div class="motivos">
-      <?php if ($destaque): ?><span class="chip destaque"><?= e($destaque) ?></span><?php endif; ?>
       <?php if ($proxima): ?>
         <span class="chip">Consulta <?= data_br($proxima['data_hora'], true) ?> · <?= $proxima['status'] === 'confirmada' ? 'confirmada' : 'sem confirmação' ?></span>
       <?php elseif ($falta): ?>
@@ -51,7 +50,7 @@ require __DIR__ . '/../includes/header.php';
 <h2>Sugestões para começar</h2>
 <div class="lista-busca">
   <?php foreach ($lista as $g): if (isset($sugeridas[$g['id']])): ?>
-    <?= cartao_demo($pdo, $g, $sugeridas[$g['id']]) ?>
+    <?= cartao_demo($pdo, $g) ?>
   <?php endif; endforeach; ?>
 </div>
 

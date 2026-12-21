@@ -85,7 +85,7 @@ $mensagens_ok = [
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Caminho da Gestação no app</title>
 <link rel="preload" href="../assets/fonts/lexend-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../assets/style.css?v=11">
+<link rel="stylesheet" href="../assets/style.css?v=12">
 <link rel="stylesheet" href="../assets/celular.css?v=1">
 </head>
 <body class="cel perfil-gestante">
@@ -146,7 +146,7 @@ $mensagens_ok = [
     <div class="cel-resumo">
       <div><strong><?= $semanas ?></strong><span>semanas</span></div>
       <div><strong><?= $feitas ?> de 7</strong><span>consultas feitas</span></div>
-      <div><strong><?= (new DateTime($dpp))->format('d/m') ?></strong><span>data provável do parto</span></div>
+      <div><strong><?= (new DateTime($dpp))->format('d/m') ?></strong><span>data prevista do parto</span></div>
     </div>
 
     <div class="cartao">
@@ -183,6 +183,8 @@ $mensagens_ok = [
     </ol>
 
     <p class="cel-caderneta"><?= icone_servico('caderneta') ?> As consultas e exames registrados pela equipe também aparecem na sua Caderneta da Gestante.</p>
+
+    <?php if ($proxima): ?><?= card_o_que_levar(substr($proxima['data_hora'], 0, 10) === date('Y-m-d')) ?><?php endif; ?>
 
     <?= card_contato_unidade($un) ?>
 

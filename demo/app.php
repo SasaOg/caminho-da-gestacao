@@ -7,10 +7,10 @@ $gid = (int) ($_GET['g'] ?? 1);
 if (!gestante_para_bot($pdo, $gid)) $gid = 1;
 
 // Mesmos casos sugeridos na demonstração do WhatsApp
-$sugeridas = [1 => 'Faltou à consulta', 3 => 'Adolescente, consulta sem confirmação', 4 => 'Homem trans, nome social', 15 => 'Consulta sem confirmação', 6 => 'Dificuldade de transporte', 31 => 'Indígena, aldeia, recuperada após falta'];
-$st = $pdo->query('SELECT g.id, us.nome, us.nome_social FROM gestantes g JOIN usuarios us ON us.id = g.usuario_id WHERE g.id IN (' . implode(',', array_keys($sugeridas)) . ')');
+$sugeridas = [1 => 1, 3 => 1, 4 => 1, 15 => 1, 6 => 1, 31 => 1];   // casos que mostram fluxos diferentes na apresentação
+$st = $pdo->query('SELECT g.id, us.nome, us.nome_social, un.nome AS unidade FROM gestantes g JOIN usuarios us ON us.id = g.usuario_id JOIN unidades un ON un.id = g.unidade_id WHERE g.id IN (' . implode(',', array_keys($sugeridas)) . ')');
 $pessoas = [];
-foreach ($st as $p) $pessoas[(int) $p['id']] = $p['nome_social'] ?: $p['nome'];
+foreach ($st as $p) $pessoas[(int) $p['id']] = ($p['nome_social'] ?: $p['nome']) . ' · ' . $p['unidade'];
 
 $titulo = 'No celular';
 $base = '../';
@@ -31,13 +31,13 @@ require __DIR__ . '/../includes/header.php';
       <label for="g">Ver como</label>
       <select id="g" name="g" onchange="this.form.submit()">
         <?php foreach ($sugeridas as $id => $caso): if (isset($pessoas[$id])): ?>
-          <option value="<?= $id ?>" <?= $id === $gid ? 'selected' : '' ?>><?= e($pessoas[$id]) ?> · <?= e($caso) ?></option>
+          <option value="<?= $id ?>" <?= $id === $gid ? 'selected' : '' ?>><?= e($pessoas[$id]) ?></option>
         <?php endif; endforeach; ?>
       </select>
       <noscript><button class="botao pequeno" type="submit">Ver</button></noscript>
     </form>
     <p class="rotulo">Toque na tela do celular ao lado. O que você fizer ali atualiza o sistema, como aconteceria de verdade.</p>
-    <p><a href="celular.php?g=<?= $gid ?>">Abrir só a tela do celular</a> · <a href="index.php">Demonstração do WhatsApp</a></p>
+    <p><a href="celular.php?g=<?= $gid ?>">Abrir só a tela do app</a> · <a href="index.php">Demonstração do WhatsApp</a></p>
 
     <p class="info">Conceito ilustrativo de integração. Não é o aplicativo oficial: o visual e as telas são deste protótipo.</p>
   </div>
