@@ -61,6 +61,11 @@ CREATE TABLE gestantes (
   bolsa_familia BOOLEAN DEFAULT FALSE,           -- família recebe Bolsa Família (autodeclarado)
   aceita_contato BOOLEAN DEFAULT TRUE,
   recebe_email_demo BOOLEAN DEFAULT FALSE,       -- demo: lembretes desta conta vão para o e-mail da apresentação
+  canal_lembrete ENUM('ambos','whatsapp','email','nenhum') DEFAULT 'ambos',  -- escolha da pessoa (consentimento por canal)
+  mensagem_discreta BOOLEAN DEFAULT FALSE,       -- avisos sem a palavra "pré-natal" (celular compartilhado, privacidade)
+  situacao ENUM('acompanhamento','encerrada') DEFAULT 'acompanhamento',
+  desfecho ENUM('parto','perda','mudanca','privado','outro') NULL,   -- registrado pela enfermagem ao encerrar
+  encerrada_em DATE NULL,
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
   FOREIGN KEY (unidade_id) REFERENCES unidades(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -131,10 +136,12 @@ CREATE TABLE IF NOT EXISTS conversas_whatsapp (  -- em que ponto está a convers
   atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE pedidos_retorno (                  -- a pessoa gestante pediu que a equipe ligue para ela
+CREATE TABLE pedidos_retorno (                  -- pedido de ligação ou sinal de alerta vindo do WhatsApp
   id INT AUTO_INCREMENT PRIMARY KEY,
   gestante_id INT NOT NULL,
   canal ENUM('whatsapp','site') NOT NULL DEFAULT 'whatsapp',
+  tipo ENUM('retorno','alerta') NOT NULL DEFAULT 'retorno',   -- alerta: relatou sintoma de risco no WhatsApp
+  texto VARCHAR(300) NULL,                                      -- o que a pessoa escreveu (só no alerta)
   atendido BOOLEAN NOT NULL DEFAULT FALSE,
   criado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (gestante_id) REFERENCES gestantes(id)
