@@ -4,6 +4,7 @@ require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/indice.php';
 require __DIR__ . '/../includes/graficos.php';
 require_once __DIR__ . '/../includes/beneficios.php';
+require_once __DIR__ . '/../includes/sinasc.php';
 $u = exigir_perfil(['gestao']);
 
 // Uma linha por unidade, com os indicadores já calculados
@@ -43,8 +44,9 @@ foreach ($unidades as $r) {
 }
 $nomes_uf = array_column(json_decode(file_get_contents(__DIR__ . '/../includes/mapa_brasil.json'), true)['ufs'], 'nome', 'id');
 $dicas_uf = [];
-foreach ($det_uf as $uf => $lista) {
-    $dicas_uf[$uf] = ($nomes_uf[$uf] ?? $uf) . ': ' . $por_uf[$uf] . ' pessoas gestantes em ' . count($lista) . ' unidade' . (count($lista) > 1 ? 's' : '') . ' (' . implode('; ', $lista) . ')';
+foreach (SINASC_SEM_7_CONSULTAS as $uf => $taxa) {
+    $dicas_uf[$uf] = ($nomes_uf[$uf] ?? $uf) . ': ' . number_format($taxa, 1, ',', '') . '% dos nascidos vivos sem 7 consultas'
+        . (isset($por_uf[$uf]) ? ' · Piloto: ' . $por_uf[$uf] . ' pessoas gestantes em ' . count($det_uf[$uf]) . ' unidade' . (count($det_uf[$uf]) > 1 ? 's' : '') : '');
 }
 $regioes = count(array_unique(array_column($unidades, 'regiao')));
 
@@ -113,30 +115,37 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <section class="painel">
-  <div class="painel-titulo"><h2>Alcance do piloto</h2><span class="rotulo"><?= count($unidades) ?> unidades em <?= count($por_uf) ?> estados e <?= $regioes ?> regiões</span></div>
+  <div class="painel-titulo"><h2>Onde o pré-natal mais precisa de apoio</h2><span class="rotulo"><?= e(SINASC_FONTE) ?></span></div>
   <div class="painel-corpo mapa-area">
-    <div class="mapa-caixa"><?= mapa_brasil($por_uf, $dicas_uf) ?></div>
+    <div class="mapa-caixa">
+      <?= mapa_brasil(SINASC_SEM_7_CONSULTAS, $dicas_uf, array_keys($por_uf), 8) ?>
+      <?= legenda_escala(8, 43) ?>
+      <p class="rotulo" style="text-align:center;margin:4px 0 0">Nascidos vivos sem as 7 consultas de pré-natal recomendadas. Contorno escuro: estados do piloto.</p>
+    </div>
     <div>
+      <h3 class="subtitulo-painel">Por que estes estados</h3>
+      <p>Em cada região, o piloto começa pelo estado com a maior proporção de nascidos vivos sem as 7 consultas recomendadas. No Brasil, essa proporção é de <?= number_format(SINASC_BRASIL['sem_7_consultas'], 0) ?>%. No Centro-Oeste, Goiás e o Distrito Federal estão empatados.</p>
       <ul class="lista-uf">
-        <?php arsort($por_uf); foreach ($por_uf as $uf => $n): ?>
-          <li><span class="amostra" style="background:<?= cor_sequencial($n, max($por_uf)) ?>"></span><strong><?= e($nomes_uf[$uf] ?? $uf) ?></strong><span class="num"><?= $n ?></span>
-            <span class="rotulo"><?= e(implode('; ', $det_uf[$uf])) ?></span></li>
+        <?php uksort($por_uf, fn($x, $y) => SINASC_SEM_7_CONSULTAS[$y] <=> SINASC_SEM_7_CONSULTAS[$x]); foreach ($por_uf as $uf => $n): ?>
+          <li><span class="amostra" style="background:<?= cor_sequencial(SINASC_SEM_7_CONSULTAS[$uf] - 8, 35) ?>"></span><strong><?= e($nomes_uf[$uf] ?? $uf) ?></strong><span class="num"><?= number_format(SINASC_SEM_7_CONSULTAS[$uf], 0) ?>%</span>
+            <span class="rotulo"><?= $n ?> pessoas gestantes no piloto · <?= e(implode('; ', $det_uf[$uf])) ?></span></li>
         <?php endforeach; ?>
       </ul>
-      <p class="rotulo">Cor mais escura: mais pessoas gestantes acompanhadas. Estados em cinza ainda não têm unidade no piloto.</p>
     </div>
   </div>
-  <p class="credito">Desenho do mapa: @svg-maps/brazil, licença CC BY 4.0.</p>
+  <p class="credito">Dados públicos e agregados do SINASC. As pessoas gestantes do piloto são de demonstração, com perfil de idade e raça/cor calibrado pelo SINASC de cada estado. Desenho do mapa: @svg-maps/brazil, licença CC BY 4.0.</p>
 </section>
 
 <div class="grade-2">
   <section class="painel">
     <div class="painel-titulo"><h2>Faixa etária</h2><span class="rotulo"><?= $faixas['14 a 17'] + $faixas['18 e 19'] ?> adolescentes (até 19 anos)</span></div>
-    <div class="painel-corpo"><?= grafico_colunas($faixas, 'Pessoas gestantes por faixa etária') ?></div>
+    <div class="painel-corpo"><?= grafico_colunas($faixas, 'Pessoas gestantes por faixa etária') ?>
+      <p class="referencia">Referência nacional (<?= e(SINASC_FONTE) ?>): <?= number_format(SINASC_BRASIL['adolescentes'], 0) ?>% das mães tinham até 19 anos e <?= number_format(SINASC_BRASIL['mais_35'], 0) ?>% tinham 35 anos ou mais.</p></div>
   </section>
   <section class="painel">
     <div class="painel-titulo"><h2>Raça/cor</h2><span class="rotulo">Autodeclarada · <?= $diversidade ?> pessoas trans ou não binárias</span></div>
-    <div class="painel-corpo"><?= grafico_barras($racas) ?></div>
+    <div class="painel-corpo"><?= grafico_barras($racas) ?>
+      <p class="referencia">Referência nacional: <?= e(implode(', ', array_map(fn($k, $v) => mb_strtolower($k) . ' ' . ($v < 1 ? number_format($v, 1, ',', '') : number_format($v, 0)) . '%', array_keys(SINASC_BRASIL['raca']), SINASC_BRASIL['raca']))) ?>. O piloto tem mais pessoas indígenas porque inclui um Polo Base em Roraima.</p></div>
   </section>
 </div>
 
