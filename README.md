@@ -5,7 +5,7 @@ Acompanhamento do pré-natal para pessoas que gestam. O sistema lembra cada cons
 Projeto individual do **Hackathon Tech Girls**, tema **Saúde Pública**.
 
 - **Site:** https://sarahogbonna1796853982643.2090238.meusitehostgator.com.br
-- **Versão mobile (o módulo dentro do app):** [/demo/app.php](https://sarahogbonna1796853982643.2090238.meusitehostgator.com.br/demo/app.php)
+- **Versão app (o módulo dentro do Meu SUS Digital):** [/demo/app.php](https://sarahogbonna1796853982643.2090238.meusitehostgator.com.br/demo/app.php)
 - **Demonstração do WhatsApp:** [/demo/](https://sarahogbonna1796853982643.2090238.meusitehostgator.com.br/demo/)
 
 > Protótipo com **dados fictícios**. Nenhum nome, CPF ou informação de saúde é de pessoa real. O sistema não substitui o acompanhamento da equipe de saúde. Em emergência, ligue 192 (SAMU).
@@ -70,7 +70,7 @@ Os lembretes saem por **e-mail** e **WhatsApp**, sem nenhuma ação da equipe.
 |---|---|
 | Os três perfis com login, regras de acesso e "Esqueci a senha" com código por e-mail | **WhatsApp:** simulador que usa só recursos da API oficial (texto, botões e telas de agendamento). A integração está preparada, mas não está ligada a um número oficial. |
 | Lembretes automáticos por **e-mail** (API do Brevo), a cada 15 minutos | **Login gov.br:** o protótipo usa e-mail e senha de teste |
-| Confirmação, reagendamento com motivo e busca ativa gravando no banco | **Integração com o Meu SUS Digital e o e-SUS APS:** mostrada como conceito na versão mobile |
+| Confirmação, reagendamento com motivo e busca ativa gravando no banco | **Integração com o Meu SUS Digital e o e-SUS APS:** mostrada como conceito na versão app |
 | Indicadores da gestão calculados a partir do banco | **Não houve teste com usuárias reais** |
 | Rota do dia com uso sem internet e envio quando a conexão volta | |
 
@@ -123,7 +123,7 @@ Todas as contas usam a senha **`demo1234`** (contas de teste públicas, só com 
 | Gestão | `gestao@demo.com` |
 
 Um roteiro curto:
-1. Abra a **versão mobile**, escolha uma pessoa, confirme a consulta ou reagende informando um motivo.
+1. Abra a **versão app**, escolha uma pessoa, confirme a consulta ou reagende informando um motivo.
 2. Entre como **enfermagem** e veja a mudança no painel de busca ativa e na ficha.
 3. Abra a **demonstração do WhatsApp**, receba um lembrete e responda pelos botões. Experimente também escrever "estou com sangramento".
 4. Entre como **gestão** e veja os indicadores, o mapa e os motivos por unidade.
@@ -147,7 +147,7 @@ index.php, login.php        página inicial e entrada
 gestante/                   telas da pessoa gestante
 equipe/                     painel de busca ativa, ficha e programas de apoio
 gestao/                     indicadores e lembretes automáticos
-demo/                       versão mobile e simulador de WhatsApp
+demo/                       versão app e simulador de WhatsApp
 includes/                   regras do sistema (consultas, lembretes, índice, benefícios, gráficos)
 cron/                       lembretes (a cada 15 min) e restauração diária
 database/schema.sql         estrutura do banco e base de demonstração

@@ -18,7 +18,7 @@ require __DIR__ . '/includes/header.php';
       <?php else: ?>
         <a class="botao" href="login.php">Entrar</a>
       <?php endif; ?>
-      <a class="botao secundario" href="demo/app.php">Ver a versão mobile</a>
+      <a class="botao secundario" href="demo/app.php">Ver a versão app</a>
       <a class="botao secundario" href="demo/">Demonstração do WhatsApp</a>
     </div>
   </div>
@@ -39,7 +39,7 @@ require __DIR__ . '/includes/header.php';
   <div>
     <h2>Experimente em 3 minutos</h2>
     <ol class="roteiro">
-      <li>Abra a <a href="demo/app.php">versão mobile</a>, escolha uma pessoa e reagende uma consulta informando um motivo.</li>
+      <li>Abra a <a href="demo/app.php">versão app</a>, escolha uma pessoa e reagende uma consulta informando um motivo.</li>
       <li>Entre como <strong>enfermagem</strong> e veja a pessoa no painel de busca ativa, com o índice explicado.</li>
       <li>Na <a href="demo/">demonstração do WhatsApp</a>, receba um lembrete e responda pelos botões.</li>
       <li>Entre como <strong>gestão</strong> e veja o mapa do Brasil, as barreiras por unidade e as ações sugeridas.</li>
