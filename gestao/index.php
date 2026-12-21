@@ -2,6 +2,8 @@
 // Visão da gestão: apenas números agregados, nunca nomes (LGPD)
 require __DIR__ . '/../includes/auth.php';
 require __DIR__ . '/../includes/indice.php';
+require __DIR__ . '/../includes/graficos.php';
+require_once __DIR__ . '/../includes/beneficios.php';
 $u = exigir_perfil(['gestao']);
 
 // Uma linha por unidade, com os indicadores já calculados
@@ -33,6 +35,61 @@ $motivos = $pdo->query(
      ) x GROUP BY m ORDER BY n DESC"
 )->fetchAll(PDO::FETCH_KEY_PAIR);
 
+// --- Alcance por estado (mapa)
+$por_uf = []; $det_uf = [];
+foreach ($unidades as $r) {
+    $por_uf[$r['uf']] = ($por_uf[$r['uf']] ?? 0) + (int) $r['gestantes'];
+    $det_uf[$r['uf']][] = $r['nome'] . ' (' . $r['municipio'] . ')';
+}
+$nomes_uf = array_column(json_decode(file_get_contents(__DIR__ . '/../includes/mapa_brasil.json'), true)['ufs'], 'nome', 'id');
+$dicas_uf = [];
+foreach ($det_uf as $uf => $lista) {
+    $dicas_uf[$uf] = ($nomes_uf[$uf] ?? $uf) . ': ' . $por_uf[$uf] . ' pessoas gestantes em ' . count($lista) . ' unidade' . (count($lista) > 1 ? 's' : '') . ' (' . implode('; ', $lista) . ')';
+}
+$regioes = count(array_unique(array_column($unidades, 'regiao')));
+
+// --- Perfil: idade e raça/cor
+$faixas = ['14 a 17' => 0, '18 e 19' => 0, '20 a 24' => 0, '25 a 29' => 0, '30 a 34' => 0, '35 a 39' => 0, '40 ou mais' => 0];
+foreach ($pdo->query('SELECT TIMESTAMPDIFF(YEAR, data_nascimento, CURDATE()) FROM gestantes')->fetchAll(PDO::FETCH_COLUMN) as $id) {
+    $f = $id < 18 ? '14 a 17' : ($id < 20 ? '18 e 19' : ($id < 25 ? '20 a 24' : ($id < 30 ? '25 a 29' : ($id < 35 ? '30 a 34' : ($id < 40 ? '35 a 39' : '40 ou mais')))));
+    $faixas[$f]++;
+}
+$racas = [];
+foreach ($pdo->query('SELECT raca_cor, COUNT(*) FROM gestantes GROUP BY raca_cor')->fetchAll(PDO::FETCH_KEY_PAIR) as $k => $n) { $racas[RACAS[$k] ?? $k] = (int) $n; }
+$diversidade = (int) $pdo->query("SELECT COUNT(*) FROM gestantes WHERE identidade_genero IN ('homem trans','pessoa não binária')")->fetchColumn();
+
+// --- Resultados: remarcações, recuperação após falta, busca ativa
+$remarc = ['realizada' => 0, 'futura' => 0, 'falta' => 0];
+foreach ($pdo->query(
+    "SELECT (SELECT n.status FROM consultas n WHERE n.gestante_id = r.gestante_id AND n.numero = r.numero
+             AND n.data_hora > r.data_hora AND n.status <> 'reagendada' ORDER BY n.data_hora LIMIT 1)
+     FROM consultas r WHERE r.status = 'reagendada'")->fetchAll(PDO::FETCH_COLUMN) as $st) {
+    if ($st === 'realizada') $remarc['realizada']++; elseif ($st === 'falta') $remarc['falta']++; elseif ($st) $remarc['futura']++;
+}
+$rec = $pdo->query(
+    "SELECT COUNT(*) total,
+       SUM(EXISTS (SELECT 1 FROM consultas d WHERE d.gestante_id = f.gestante_id AND d.data_hora > f.ultima
+                   AND d.status IN ('agendada','confirmada','realizada'))) recuperadas
+     FROM (SELECT gestante_id, MAX(data_hora) ultima FROM consultas WHERE status = 'falta' GROUP BY gestante_id) f"
+)->fetch();
+$ct = $pdo->query("SELECT COUNT(*) total, SUM(resultado <> 'nao_encontrada') ok FROM contatos_busca_ativa")->fetch();
+$sete = $pdo->query(
+    "SELECT COUNT(*) total, SUM(status = 'confirmada') conf FROM consultas
+     WHERE status IN ('agendada','confirmada') AND data_hora >= NOW() AND data_hora <= NOW() + INTERVAL 7 DAY"
+)->fetch();
+
+// --- Motivos por unidade (reagendamentos, faltas com motivo e contatos)
+$mot_unidade = [];
+foreach ($pdo->query(
+    "SELECT un.nome, x.m, COUNT(*) n FROM (
+       SELECT gestante_id, motivo_reagendamento m FROM consultas WHERE motivo_reagendamento IS NOT NULL
+       UNION ALL SELECT gestante_id, motivo_relatado FROM contatos_busca_ativa WHERE motivo_relatado IS NOT NULL
+     ) x JOIN gestantes g ON g.id = x.gestante_id JOIN unidades un ON un.id = g.unidade_id
+     GROUP BY un.id, x.m ORDER BY un.id")->fetchAll() as $r) {
+    $mot_unidade[$r['nome']][$r['m']] = (int) $r['n'];
+}
+$colunas_motivo = array_map('ucfirst', TEXTO_MOTIVO_CURTO);
+
 registrar_acesso($pdo, (int) $u['id'], null, 'viu indicadores da gestão');
 
 $titulo = 'Indicadores';
@@ -54,6 +111,62 @@ require __DIR__ . '/../includes/header.php';
   <div class="indicador atencao"><div class="valor"><?= $t['sem_consulta'] ?></div><div class="descricao">Sem próxima consulta marcada</div></div>
   <div class="indicador alerta"><div class="valor"><?= $pct($t['com_falta'], $t['gestantes']) ?>%</div><div class="descricao">Com ao menos uma falta registrada</div></div>
 </div>
+
+<section class="painel">
+  <div class="painel-titulo"><h2>Alcance do piloto</h2><span class="rotulo"><?= count($unidades) ?> unidades em <?= count($por_uf) ?> estados e <?= $regioes ?> regiões</span></div>
+  <div class="painel-corpo mapa-area">
+    <div class="mapa-caixa"><?= mapa_brasil($por_uf, $dicas_uf) ?></div>
+    <div>
+      <ul class="lista-uf">
+        <?php arsort($por_uf); foreach ($por_uf as $uf => $n): ?>
+          <li><span class="amostra" style="background:<?= cor_sequencial($n, max($por_uf)) ?>"></span><strong><?= e($nomes_uf[$uf] ?? $uf) ?></strong><span class="num"><?= $n ?></span>
+            <span class="rotulo"><?= e(implode('; ', $det_uf[$uf])) ?></span></li>
+        <?php endforeach; ?>
+      </ul>
+      <p class="rotulo">Cor mais escura: mais pessoas gestantes acompanhadas. Estados em cinza ainda não têm unidade no piloto.</p>
+    </div>
+  </div>
+  <p class="credito">Desenho do mapa: @svg-maps/brazil, licença CC BY 4.0.</p>
+</section>
+
+<div class="grade-2">
+  <section class="painel">
+    <div class="painel-titulo"><h2>Faixa etária</h2><span class="rotulo"><?= $faixas['14 a 17'] + $faixas['18 e 19'] ?> adolescentes (até 19 anos)</span></div>
+    <div class="painel-corpo"><?= grafico_colunas($faixas, 'Pessoas gestantes por faixa etária') ?></div>
+  </section>
+  <section class="painel">
+    <div class="painel-titulo"><h2>Raça/cor</h2><span class="rotulo">Autodeclarada · <?= $diversidade ?> pessoas trans ou não binárias</span></div>
+    <div class="painel-corpo"><?= grafico_barras($racas) ?></div>
+  </section>
+</div>
+
+<section class="painel">
+  <div class="painel-titulo"><h2>Resultados do acompanhamento</h2><span class="rotulo">Desde o início do piloto</span></div>
+  <div class="resultados">
+    <?php
+      $rem_total = array_sum($remarc);
+      $tiles = [
+        ['Remarcações que viraram consulta', $remarc['realizada'], $remarc['realizada'] + $remarc['falta'],
+         "{$remarc['futura']} remarcações ainda vão acontecer; {$remarc['falta']} terminaram em falta."],
+        ['Recuperação após falta', (int) $rec['recuperadas'], (int) $rec['total'], 'Pessoas que faltaram e voltaram a ter consulta marcada ou realizada.'],
+        ['Contatos de busca ativa com sucesso', (int) $ct['ok'], (int) $ct['total'], 'Ligações, visitas e mensagens em que a equipe falou com a pessoa.'],
+        ['Consultas dos próximos 7 dias confirmadas', (int) $sete['conf'], (int) $sete['total'], 'Confirmações pelo WhatsApp, e-mail ou site.'],
+      ];
+      foreach ($tiles as [$rot, $num, $den, $nota]): $p = $den ? round(100 * $num / $den) : 0; ?>
+      <div class="resultado" data-dica="<?= e("$rot: $num de $den") ?>">
+        <div class="valor"><?= $p ?>%</div>
+        <div class="descricao"><?= e($rot) ?></div>
+        <div class="medidor" aria-hidden="true"><span style="width:<?= $p ?>%"></span></div>
+        <div class="rotulo"><?= $num ?> de <?= $den ?>. <?= e($nota) ?></div>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</section>
+
+<section class="painel">
+  <div class="painel-titulo"><h2>Motivos informados por unidade</h2><span class="rotulo">Reagendamentos, faltas e contatos de busca ativa. Cor mais escura: mais vezes.</span></div>
+  <?= mapa_calor($mot_unidade, $colunas_motivo, 'Unidade') ?>
+</section>
 
 <section class="painel">
   <div class="painel-titulo">
@@ -106,16 +219,5 @@ require __DIR__ . '/../includes/header.php';
   </div>
 </section>
 
-<?php if ($motivos): $maior = max($motivos); ?>
-<section class="painel">
-  <div class="painel-titulo"><h2>Motivos informados em faltas e reagendamentos</h2><span class="rotulo">Ajudam a planejar transporte, horários e apoio</span></div>
-  <div class="painel-corpo">
-    <ul class="barras">
-      <?php foreach ($motivos as $m => $n): ?>
-        <li><span><?= e(ucfirst(TEXTO_MOTIVO_CURTO[$m] ?? $m)) ?></span><span class="trilho"><span style="width:<?= round(100 * $n / $maior) ?>%"></span></span><strong class="num"><?= (int) $n ?></strong></li>
-      <?php endforeach; ?>
-    </ul>
-  </div>
-</section>
-<?php endif; ?>
+<?= script_dicas() ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

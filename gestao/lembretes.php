@@ -49,7 +49,7 @@ $prox = $pdo->query(
      WHERE status IN ('agendada','confirmada') AND data_hora >= NOW() AND data_hora <= NOW() + INTERVAL 7 DAY"
 )->fetch();
 $personagens = $pdo->query(
-    "SELECT COALESCE(us.nome_social, SUBSTRING_INDEX(us.nome, ' ', 1)) FROM gestantes g JOIN usuarios us ON us.id = g.usuario_id
+    "SELECT SUBSTRING_INDEX(COALESCE(us.nome_social, us.nome), ' ', 1) FROM gestantes g JOIN usuarios us ON us.id = g.usuario_id
      WHERE g.recebe_email_demo = TRUE ORDER BY g.id"
 )->fetchAll(PDO::FETCH_COLUMN);
 $historico = $pdo->query(
